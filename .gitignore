@@ -1,0 +1,12 @@
+.env
+.env.local
+node_modules/
+.next/
+__pycache__/
+tsconfig.tsbuildinfo
+auth-codes.json
+backend/input2/
+backend/output2/
+backend/reports/
+backend/cfgfiles/
+backend/debug_outputs/

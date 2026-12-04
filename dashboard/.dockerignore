@@ -1,0 +1,5 @@
+node_modules
+.next
+.vercel
+auth-codes.json
+tsconfig.tsbuildinfo

@@ -1,0 +1,40 @@
+name: meteosens
+
+services:
+  backend:
+    build: ./backend
+    image: meteosens-backend
+    restart: unless-stopped
+    volumes:
+      - ./backend/.env:/app/.env:ro
+      - ./backend/sensordb.sqlite:/app/sensordb.sqlite
+      - input:/app/input2
+      - output:/app/output2
+      - reports:/app/reports
+
+  terrain:
+    image: meteosens-backend
+    depends_on: [backend]
+    command: uvicorn terrain_api:app --host 0.0.0.0 --port 8010
+    restart: unless-stopped
+
+  dashboard:
+    build: ./dashboard
+    image: meteosens-dashboard
+    restart: unless-stopped
+    volumes:
+      - ./dashboard/.env.local:/app/.env.local:ro
+
+  proxy:
+    image: caddy:2-alpine
+    depends_on: [backend, terrain, dashboard]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8080:80"   # yalnızca bu makine; dışarıya Tailscale açar
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+
+volumes:
+  input:
+  output:
+  reports:

@@ -1,0 +1,13 @@
+# Tek giriş noktası: dashboard, backend ve 3B arazi servisi aynı adresten sunulur
+:80 {
+	encode zstd gzip
+	handle_path /backend/* {
+		reverse_proxy backend:5001
+	}
+	handle_path /terrain-api/* {
+		reverse_proxy terrain:8010
+	}
+	handle {
+		reverse_proxy dashboard:3000
+	}
+}
