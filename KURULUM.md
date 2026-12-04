@@ -18,11 +18,11 @@ sudo tailscale up
 
 ```bash
 sudo apt install -y git
-git clone https://github.com/KULLANICI/DEPO.git meteosens
+git clone https://github.com/snsevval/cig-analiz-sistemi.git meteosens
 cd meteosens
 ```
 
-Depo gizli olduğu için GitHub kullanıcı adı ve şifre sorar. Şifre yerine erişim anahtarı (token) girin: GitHub'da Settings → Developer settings → Personal access tokens → Fine-grained tokens. Yalnızca bu depoyu seçip **Contents: Read-only** izni yeterlidir.
+Depo gizliyse GitHub kullanıcı adı ve şifre sorar. Şifre yerine erişim anahtarı (token) girin: GitHub'da Settings → Developer settings → Personal access tokens → Fine-grained tokens. Yalnızca bu depoyu seçip **Contents: Read-only** izni yeterlidir.
 
 ## 3. API anahtarlarını gir ve başlat
 
