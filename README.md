@@ -4,6 +4,12 @@ GA6HomHWvLzAgs7fqZLc
 
 NEXT_PUBLIC_MAPTILER_KEY
 
+
+cd ~/cig-analiz-sistemi && sudo docker compose down && sudo rm -rf dashboard/.env.local backend/.env && echo NEXT_PUBLIC_MAPTILER_KEY=GA6HomHWvLzAgs7fqZLc | sudo tee dashboard/.env.local && echo OPENAI_API_KEY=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 | sudo tee backend/.env && sudo docker compose build --no-cache dashboard && sudo docker compose up -d
+
+sudo docker compose exec dashboard grep -rl GA6HomHWvLzAgs7fqZLc .next/static 
+
+
 https://meteosens-backend-production.up.railway.app
 # Çığ Analiz Sistemi
 
