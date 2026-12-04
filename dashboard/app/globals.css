@@ -1,0 +1,343 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@import "maplibre-gl/dist/maplibre-gl.css";
+
+
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222.2 84% 4.9%;
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+  }
+}
+
+@layer components {
+  /* Neumorphism Card */
+  .neu-card {
+    @apply rounded-2xl shadow-neu-md transition-all duration-300;
+    background-color: #18212f; /* darkpanel */  }
+
+  .neu-card:hover {
+    @apply shadow-neu-hover;
+  }
+
+  /* Light mode card */
+  .light .neu-card {
+    @apply bg-gray-100 shadow-neu-light-md;
+  }
+
+  /* Neumorphism Button */
+  .neu-button {
+    @apply bg-dark-300 dark:bg-dark-300 rounded-xl shadow-neu-sm px-6 py-3 
+           transition-all duration-200 active:shadow-neu-inset;
+  }
+
+  .neu-button:hover {
+    @apply shadow-neu-md;
+  }
+
+  .light .neu-button {
+    @apply bg-gray-100 shadow-neu-light-sm active:shadow-neu-light-inset;
+  }
+
+  /* Neumorphism Input */
+  .neu-input {
+    @apply bg-dark-300 dark:bg-dark-300 rounded-xl shadow-neu-inset px-4 py-3
+           border-0 outline-none focus:ring-2 focus:ring-primary-500 transition-all;
+  }
+
+  .light .neu-input {
+    @apply bg-gray-100 shadow-neu-light-inset;
+  }
+
+  /* Glassmorphism effect */
+  .glass-card {
+    @apply bg-dark-300/30 backdrop-blur-xl border border-white/10 rounded-2xl;
+  }
+
+  /* Gradient text */
+  .gradient-text {
+    @apply bg-gradient-to-r from-primary-400 via-accent-purple to-accent-pink 
+           bg-clip-text text-transparent;
+  }
+
+  /* Custom scrollbar */
+  .custom-scrollbar::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-track {
+    @apply bg-dark-400 rounded-full;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    @apply bg-primary-600 rounded-full hover:bg-primary-500;
+  }
+
+  /* Loading skeleton */
+  .skeleton {
+    @apply animate-pulse bg-gradient-to-r from-dark-400 via-dark-300 to-dark-400 
+           bg-[length:200%_100%] rounded-lg;
+  }
+
+  /* Animated border */
+  .animated-border {
+    position: relative;
+    background: linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899);
+    background-size: 200% 200%;
+    animation: gradient-shift 3s ease infinite;
+    padding: 2px;
+    border-radius: 1rem;
+  }
+
+  .animated-border::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 1rem;
+    padding: 2px;
+    background: linear-gradient(90deg, #3b82f6, #8b5cf6, #ec4899);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+  }
+
+  @keyframes gradient-shift {
+    0%, 100% {
+      background-position: 0% 50%;
+    }
+    50% {
+      background-position: 100% 50%;
+    }
+  }
+
+  /* Glow effect */
+  .glow {
+    @apply relative;
+  }
+
+  .glow::before {
+    content: '';
+    position: absolute;
+    inset: -2px;
+    border-radius: inherit;
+    background: linear-gradient(45deg, #3b82f6, #8b5cf6, #ec4899, #3b82f6);
+    background-size: 300% 300%;
+    opacity: 0;
+    transition: opacity 0.3s;
+    filter: blur(10px);
+    z-index: -1;
+    animation: gradient-rotate 3s linear infinite;
+  }
+
+  .glow:hover::before {
+    opacity: 0.7;
+  }
+
+  @keyframes gradient-rotate {
+    0% {
+      background-position: 0% 50%;
+    }
+    100% {
+      background-position: 100% 50%;
+    }
+  }
+}
+
+/* Global styles */
+body {
+  @apply bg-dark-500 dark:bg-dark-500 text-gray-100 antialiased;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+}
+
+.light body {
+  @apply bg-gray-50 text-gray-900;
+}
+
+/* Smooth transitions */
+* {
+  @apply transition-colors duration-200;
+}
+
+/* Remove number input arrows */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+/* Selection color */
+::selection {
+  @apply bg-primary-500/30 text-primary-100;
+}
+
+/* Leaflet Fix */
+.leaflet-container {
+  height: 100%;
+  width: 100%;
+  z-index: 1;
+}
+
+.leaflet-pane {
+  z-index: 400;
+}
+
+.leaflet-top,
+.leaflet-bottom {
+  z-index: 1000;
+}
+/* Glass/Blur Effect */
+.glass-card {
+  background: rgba(20, 27, 54, 0.7);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+}
+
+/* DatePicker Custom Style */
+.react-datepicker-wrapper {
+  width: 100%;
+}
+
+.react-datepicker__input-container input {
+  width: 100%;
+}
+
+.react-datepicker {
+  background-color: #141b36 !important;
+  border: 1px solid #1f2937 !important;
+  color: #e5e7eb !important;
+}
+
+.react-datepicker__header {
+  background-color: #0a0e27 !important;
+  border-bottom: 1px solid #1f2937 !important;
+}
+
+.react-datepicker__current-month,
+.react-datepicker__day-name {
+  color: #e5e7eb !important;
+}
+
+.react-datepicker__day {
+  color: #9ca3af !important;
+}
+
+.react-datepicker__day:hover {
+  background-color: #3b82f6 !important;
+  color: white !important;
+}
+
+.react-datepicker__day--selected {
+  background-color: #3b82f6 !important;
+  color: white !important;
+}
+
+.react-datepicker__day--keyboard-selected {
+  background-color: #2563eb !important;
+}
+
+.leaflet-container {
+  width: 100%;
+  height: 100%;
+}
+/* MapLibre GL CSS */
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+/* Horizontal scroll için custom scrollbar */
+.scrollbar-thin::-webkit-scrollbar {
+  height: 6px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: rgba(234, 179, 8, 0.5);
+  border-radius: 3px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: rgba(234, 179, 8, 0.7);
+}
+/* Popup'ın dış kabuğunu biz stil veriyoruz */
+.risk-tooltip .maplibregl-popup-content{
+  background: rgba(2,6,23,0.92) !important;
+  border: 1px solid rgba(34,211,238,0.55);
+  border-radius: 12px;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+  padding: 10px 12px;
+}
+
+/* Popup okun rengi (tip) */
+.risk-tooltip .maplibregl-popup-tip{
+  border-top-color: rgba(2,6,23,0.92) !important;
+}
+
+/* İçerik düzeni */
+.risk-tooltip-inner .row{
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.risk-tooltip-inner .row span{
+  color: #93C5FD;
+}
+
+.risk-tooltip-inner .row b{
+  color: #E5E7EB;
+  font-weight: 700;
+}
+
+
+/* MapLibre popup dış kabuğu (beyaz kutuyu biz koyulaştırıyoruz) */
+.risk-tooltip .maplibregl-popup-content {
+  background: rgba(2, 6, 23, 0.92) !important;
+  border: 1px solid rgba(34, 211, 238, 0.55) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 12px 30px rgba(0,0,0,0.45) !important;
+  padding: 10px 12px !important;
+}
+
+/* Popup okunun rengi */
+.risk-tooltip .maplibregl-popup-tip {
+  border-top-color: rgba(2, 6, 23, 0.92) !important;
+}
+
+/* İç yazı düzeni */
+.risk-tooltip-inner .row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.risk-tooltip-inner .row span {
+  color: #93c5fd; /* label */
+}
+
+.risk-tooltip-inner .row b {
+  color: #e5e7eb; /* value */
+  font-weight: 700;
+}
+
+
+
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
