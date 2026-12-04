@@ -1,3 +1,6 @@
+beJTQ0DrZNa07rLiLiTfdFRbLcUiZayaMshetGaf7eV9V6GF4DhN1gJYSLXCLDVUzyNcClLtTtT3BlbkFJ9FaK69u8PV8VrtlF0tNZhetLAUP0Ovgs9V8Jpjeksq2RjdyLdmETDRwJTK9m2YM2tbKz7kyt0A
+
+https://meteosens-backend-production.up.railway.app
 # Çığ Analiz Sistemi
 
 Hava verisi, SNOWPACK kar simülasyonu ve arazi eğimiyle çığ riskini hesaplayan web sistemi.
