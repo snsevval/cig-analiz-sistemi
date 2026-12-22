@@ -56,6 +56,8 @@ def _font():
             try:
                 pdfmetrics.registerFont(TTFont('F',  n))
                 pdfmetrics.registerFont(TTFont('FB', b if os.path.exists(b) else n))
+                from reportlab.pdfbase.pdfmetrics import registerFontFamily
+                registerFontFamily('F', normal='F', bold='FB', italic='F', boldItalic='FB')
                 return 'F', 'FB'
             except Exception:
                 pass
@@ -138,202 +140,124 @@ def _sec(title, story, FB):
 def create_langchain_pdf(
     agent_results, pdf_path,
     chart_paths=None, niviz_image_path=None, metadata=None,
+    risk_data=None, pro_data=None, selected_date=None,
 ):
+    """
+    Raporu düzenli bir belge olarak dizer: numaralı bölümler, düz metin, ince çizgili tablolar,
+    açıklamalı şekiller, her sayfada üst bilgi ve "Sayfa X / Y". PDF düzenlemeye kapalıdır.
+    (chart_paths / niviz_image_path kullanılmaz: grafikler veriden çizilir, ekran görüntüsü yoktur.)
+    """
     try:
         FN, FB = _font()
-        P = _P(FN, FB)
-        chart_paths = chart_paths or {}
-        metadata    = metadata or {}
+        metadata = metadata or {}
+        ra = agent_results.get('risk_assessment', {}) or {}
+        hrd = ra.get('high_risk_days', []) or []
+        S = _Styles(FN, FB)
+        station = _clean_station(metadata.get('station_name', '') or '—')
 
         doc = SimpleDocTemplate(
             str(pdf_path), pagesize=A4,
-            topMargin=2.2*cm, bottomMargin=2.2*cm,
-            leftMargin=2*cm,  rightMargin=2*cm,
+            leftMargin=MARGIN_X, rightMargin=MARGIN_X, topMargin=2.6 * cm, bottomMargin=2.2 * cm,
+            title='Çığ Risk Analizi Raporu', author='MeteoSens', subject=station,
+            encrypt=_read_only(),
         )
-
-        ra      = agent_results.get('risk_assessment', {})
-        hrd     = ra.get('high_risk_days', []) or []
-        max_s   = max((float(d.get('risk_score', 0)) for d in hrd), default=0)
-        max_100 = max_s * 10
-
+        TW = doc.width
         story = []
 
-        # ── KAPAK ────────────────────────────────────────────
-        story.append(HRFlowable(width=PW, thickness=3, color=C['black'], spaceAfter=14))
+        # ── Başlık ─────────────────────────────────────────
+        story.append(Paragraph('Çığ Risk Analizi Raporu', S.title))
+        story.append(Paragraph(f'{station} · {_fmt_range(metadata.get("date_range", ""))}', S.subtitle))
+        story.append(HRFlowable(width=TW, thickness=0.8, color=C['n300'], spaceBefore=2, spaceAfter=14))
 
-        story.append(Paragraph('ÇIĞ RİSK ANALİZİ RAPORU', ParagraphStyle(
-            '_title', fontName=FB, fontSize=22,
-            textColor=C['black'], alignment=TA_CENTER,
-            leading=28, spaceAfter=4,
-        )))
-        story.append(Paragraph('Avalanche Risk Analysis Report', ParagraphStyle(
-            '_sub', fontName=FN, fontSize=11,
-            textColor=C['mid'], alignment=TA_CENTER,
-            leading=16, spaceAfter=8,
-        )))
-        story.append(HRFlowable(width=PW, thickness=.8, color=C['n300'], spaceAfter=18))
-        story.append(Spacer(1, .4*cm))
-
-        # Meta bilgi tablosu
-        meta = [
-            ['İstasyon',      metadata.get('station_name', '—')],
-            ['Konum',         metadata.get('coordinates',  '—')],
-            ['Eğim',          f"{metadata.get('slope', 0):.1f}°"],
-            ['Yamaç Yönü',    metadata.get('aspect', '—')],
-            ['Tarih Aralığı', metadata.get('date_range', '—')],
-            ['Rapor Tarihi',  datetime.now().strftime('%d.%m.%Y  %H:%M')],
+        # ── 1. Rapor bilgileri ─────────────────────────────
+        story.append(Paragraph('1. Rapor Bilgileri', S.h1))
+        info = [
+            ('Bölge', station),
+            ('Konum', _fmt_coords(metadata.get('coordinates', ''))),
+            ('Eğim', _fmt_num(metadata.get('slope'), '°', 1)),
+            ('Yamacın baktığı yön', metadata.get('aspect') or '—'),
+            ('Analiz dönemi', _fmt_range(metadata.get('date_range', ''))),
+            ('Raporlanan gün', _fmt_date(selected_date) if selected_date else '—'),
+            ('Rapor tarihi', datetime.now().strftime('%d.%m.%Y %H:%M')),
         ]
-        meta_rows = [[P(k, bold=True, size=9), P(v, size=9)] for k, v in meta]
-        mt = Table(meta_rows, colWidths=[4.5*cm, 12.5*cm])
-        mt_cmds = [
-            ('FONTNAME',     (0,0),(-1,-1), FN),
-            ('TOPPADDING',   (0,0),(-1,-1), 6),
-            ('BOTTOMPADDING',(0,0),(-1,-1), 6),
-            ('LEFTPADDING',  (0,0),(-1,-1), 8),
-            ('LINEBELOW',    (0,0),(-1,-1), .3, C['n300']),
-        ]
-        for i in range(len(meta)):
-            bg = C['n100'] if i % 2 == 0 else C['white']
-            mt_cmds.append(('BACKGROUND', (0,i),(-1,i), bg))
-        mt.setStyle(TableStyle(mt_cmds))
-        story.append(mt)
-        story.append(Spacer(1, .6*cm))
+        story.append(_kv_table(info, S, [4.6 * cm, TW - 4.6 * cm]))
 
-        # Özet
+        # ── 2. Özet ────────────────────────────────────────
+        story.append(Paragraph('2. Özet', S.h1))
+        for txt in (ra.get('summary'), ra.get('overall_assessment')):
+            if txt and str(txt).strip():
+                story.append(Paragraph(_esc(txt), S.body))
         if hrd:
-            rc = _rcol(max_100)
-            d0 = hrd[0]
-            fmap = {
-                'Warming': float(d0.get('warming_rain_v3', 0) or 0) * 0.60,
-                'Loading': float(d0.get('loading_snow_v3', 0) or 0) * 0.40,
-                'Wind':    float(d0.get('wind_slab_v3',    0) or 0) * 0.30,
-                'Rapid':   float(d0.get('rapid_loading_v3',0) or 0) * 0.35,
-            }
-            dominant = max(fmap.items(), key=lambda x: x[1])[0]
-
-            ozet = [
-                [P('ÖZET', bold=True, size=10, color=C['white']), P('')],
-                [P('Kritik Gün Sayısı',   size=9), P(str(len(hrd)), bold=True, size=11)],
-                [P('Maksimum Risk Skoru', size=9),
-                 P(f'{max_100:.0f} / 100  —  {_rlabel(max_100)}',
-                   bold=True, size=11, color=rc)],
-                [P('En Kritik Gün',       size=9),
-                 P(str(ra.get('most_critical_day', '—')), bold=True, size=10)],
-                [P('Dominant Faktör',     size=9),
-                 P(dominant, bold=True, size=10)],
+            top = max(hrd, key=lambda d: float(d.get('risk_score', 0) or 0))
+            top100 = float(top.get('risk_score', 0) or 0) * 10
+            facts = [
+                ('Kritik saat sayısı', str(len(hrd))),
+                ('En yüksek risk', f'{top100:.0f} / 100 ({_level_tr(top100)})'),
+                ('En kritik zaman', f'{_fmt_date(top.get("date"))} {top.get("time", "")}'.strip()),
+                ('Baskın etken', _dominant(top)),
             ]
-            ot = Table(ozet, colWidths=[6*cm, 11*cm])
-            ot.setStyle(TableStyle([
-                ('BACKGROUND',   (0,0),(-1,0),  C['dark']),
-                ('SPAN',         (0,0),(1,0)),
-                ('BACKGROUND',   (0,1),(-1,-1), C['n100']),
-                ('TOPPADDING',   (0,0),(-1,-1), 7),
-                ('BOTTOMPADDING',(0,0),(-1,-1), 7),
-                ('LEFTPADDING',  (0,0),(-1,-1), 10),
-                ('LINEBELOW',    (0,0),(-1,-1), .3, C['n300']),
-                ('BOX',          (0,0),(-1,-1), 1, C['n300']),
-            ]))
-            story.append(ot)
-
-        story.append(PageBreak())
-
-        # ── DÖNEM TABLOSU ────────────────────────────────────
-        if hrd:
-            _sec('Dönem Geneli Risk Tablosu', story, FB)
-            hdr = [
-                P('#',           bold=True, size=9, color=C['white'], align=TA_CENTER),
-                P('Tarih / Saat',bold=True, size=9, color=C['white']),
-                P('Risk (0-100)',bold=True, size=9, color=C['white'], align=TA_CENTER),
-                P('Seviye',      bold=True, size=9, color=C['white'], align=TA_CENTER),
-                P('S (Kar)',     bold=True, size=9, color=C['white'], align=TA_CENTER),
-                P('M (Meteo)',   bold=True, size=9, color=C['white'], align=TA_CENTER),
-                P('Dominant',   bold=True, size=9, color=C['white'], align=TA_CENTER),
-            ]
-            tdata = [hdr]
-            for i, day in enumerate(hrd, 1):
-                risk = float(day.get('risk_score', 0)) * 10
-                rc   = _rcol(risk)
-                lbl  = _rlabel(risk)
-                loading = float(day.get('loading_snow_v3',  0) or 0) * 0.40
-                wind    = float(day.get('wind_slab_v3',     0) or 0) * 0.30
-                warming = float(day.get('warming_rain_v3',  0) or 0) * 0.60
-                rapid   = float(day.get('rapid_loading_v3', 0) or 0) * 0.35
-                dom = max(
-                    {'Loading':loading,'Wind':wind,'Warming':warming,'Rapid':rapid}.items(),
-                    key=lambda x: x[1])[0]
-                tdata.append([
-                    P(f'{i:02d}', size=9, align=TA_CENTER),
-                    P(f'{day.get("date","?")} {day.get("time","")}', size=9),
-                    P(f'{risk:.1f}', bold=True, size=10, align=TA_CENTER),
-                    P(lbl, bold=True, size=9, color=rc, align=TA_CENTER),
-                    P(f'{float(day.get("S_score",0)):.3f}', size=9, align=TA_CENTER),
-                    P(f'{float(day.get("M_score",0)):.3f}', size=9, align=TA_CENTER),
-                    P(dom, size=9, align=TA_CENTER),
-                ])
-            st_cmds = [
-                ('BACKGROUND',    (0,0),(-1,0), C['dark']),
-                ('GRID',          (0,0),(-1,-1), .3, C['n300']),
-                ('TOPPADDING',    (0,0),(-1,-1), 7),
-                ('BOTTOMPADDING', (0,0),(-1,-1), 7),
-                ('LEFTPADDING',   (0,0),(-1,-1), 6),
-                ('VALIGN',        (0,0),(-1,-1), 'MIDDLE'),
-            ]
-            for i in range(1, len(tdata)):
-                bg = C['n100'] if i % 2 == 0 else C['white']
-                st_cmds.append(('BACKGROUND', (0,i),(-1,i), bg))
-            summary_t = Table(tdata,
-                colWidths=[1.2*cm, 3.8*cm, 2.5*cm, 2.5*cm, 2.2*cm, 2.2*cm, 2.6*cm])
-            summary_t.setStyle(TableStyle(st_cmds))
-            story.append(summary_t)
-            story.append(PageBreak())
-
-        # ── NIVİZ ────────────────────────────────────────────
-        if niviz_image_path and Path(niviz_image_path).exists():
-            _sec('Kar Paketi Profili  (NIViz)', story, FB)
-            try:
-                story.append(RLImage(niviz_image_path, width=PW, height=9*cm))
-                story.append(Spacer(1, .1*cm))
-                story.append(Paragraph(
-                    'Her sütun bir zaman adımını; renkler tane tipini gösterir.',
-                    ParagraphStyle('_cap', fontName=FN, fontSize=7.5,
-                                   textColor=C['light'], alignment=TA_CENTER)))
-            except Exception as e:
-                logger.warning(f'NIViz eklenemedi: {e}')
-            story.append(Spacer(1, .5*cm))
-
-        # ── GRAFİK ───────────────────────────────────────────
-        cp = chart_paths.get('componentBreakdown', '')
-        if cp and Path(cp).exists():
-            _sec('S x M → R  Bileşen Analiz Grafiği', story, FB)
-            try:
-                story.append(RLImage(cp, width=PW, height=8.5*cm))
-                story.append(Spacer(1, .1*cm))
-                story.append(Paragraph(
-                    'S (mavi): Kar yapısı riski  |  M (teal): Meteorolojik tetikleyiciler  |  R (turuncu): Final risk skoru',
-                    ParagraphStyle('_cap', fontName=FN, fontSize=7.5,
-                                   textColor=C['light'], alignment=TA_CENTER)))
-            except Exception as e:
-                logger.warning(f'Grafik eklenemedi: {e}')
-            story.append(PageBreak())
-
-        # ── KRİTİK GÜNLER ────────────────────────────────────
-        _sec('Kritik Gün Analizleri', story, FB)
-
-        if not hrd:
-            story.append(Paragraph('Kritik risk seviyesinde gün bulunamadı.',
-                ParagraphStyle('_b', fontName=FN, fontSize=9, textColor=C['mid'])))
+            story.append(_kv_table(facts, S, [4.6 * cm, TW - 4.6 * cm]))
         else:
-            for idx, day in enumerate(hrd, 1):
-                block = _day_block(day, idx, P, FN, FB)
-                story.append(KeepTogether(block[:5]))
-                for item in block[5:]:
-                    story.append(item)
-                story.append(Spacer(1, .6*cm))
-                if idx < len(hrd):
-                    story.append(HRFlowable(
-                        width=PW, thickness=.4, color=C['n300'], spaceAfter=4))
+            story.append(Paragraph('Analiz döneminde kritik düzeyde (80 ve üstü) risk bulunmadı.', S.body))
 
-        doc.build(story)
+        # ── 3. Kritik saatler ──────────────────────────────
+        sec = 3
+        if hrd:
+            story.append(Paragraph(f'{sec}. Kritik Saatler', S.h1))
+            story.append(Paragraph('Risk skoru 80 ve üzerinde olan saatler aşağıda listelenmiştir.', S.body))
+            head = ['No', 'Tarih ve saat', 'Risk (0–100)', 'Düzey', 'S (kar)', 'M (meteoroloji)', 'Baskın etken']
+            rows = [[Paragraph(h, S.th) for h in head]]
+            for n, d in enumerate(hrd, 1):
+                r100 = float(d.get('risk_score', 0) or 0) * 10
+                rows.append([
+                    Paragraph(str(n), S.tdc),
+                    Paragraph(f'{_fmt_date(d.get("date"))} {d.get("time", "")}', S.td),
+                    Paragraph(f'{r100:.1f}', S.tdc),
+                    Paragraph(f'<font color="#{_rcol(r100).hexval()[2:]}">{_level_tr(r100)}</font>', S.tdc),
+                    Paragraph(f'{float(d.get("S_score", 0) or 0):.3f}', S.tdc),
+                    Paragraph(f'{float(d.get("M_score", 0) or 0):.3f}', S.tdc),
+                    Paragraph(_dominant(d), S.td),
+                ])
+            w = [1.0, 3.2, 2.2, 1.9, 1.7, 2.6]
+            w = [x * cm for x in w] + [TW - sum(x * cm for x in w)]
+            story.append(_grid_table(rows, w))
+            sec += 1
+
+        # ── 4. Grafikler ───────────────────────────────────
+        if risk_data:
+            try:
+                from report_charts import build_report_figures
+                figs = build_report_figures(risk_data, pro_data, selected_date, TW, FN, FB)
+            except Exception as e:
+                logger.warning(f'Grafikler çizilemedi: {e}')
+                figs = []
+            if figs:
+                intro = [Paragraph(f'{sec}. Grafikler', S.h1), Paragraph(
+                    'Şekiller raporlanan gün ile önceki ve sonraki günün saatlik verisinden çizilmiştir; '
+                    'raporlanan gün gri alanla gösterilir.', S.body)]
+                for n, (fl, cap) in enumerate(figs, 1):
+                    block = [fl, Paragraph(f'<b>Şekil {n}.</b> {_esc(cap)}', S.caption)]
+                    story.append(KeepTogether((intro if n == 1 else []) + block))
+                sec += 1
+
+        # ── 5. Kritik saat analizleri ──────────────────────
+        if hrd:
+            story.append(Paragraph(f'{sec}. Kritik Saat Analizleri', S.h1))
+            for n, d in enumerate(hrd, 1):
+                story.extend(_day_section(d, f'{sec}.{n}', S, TW))
+            sec += 1
+
+        # ── 6. Yöntem ve notlar ────────────────────────────
+        story.append(Paragraph(f'{sec}. Yöntem ve Notlar', S.h1))
+        story.append(Paragraph(
+            'Kar örtüsü SNOWPACK modeliyle saatlik olarak hesaplanmıştır; meteorolojik girdiler NASA POWER ve '
+            'Open-Meteo kaynaklarından alınmıştır. <b>S</b> kar örtüsünün yapısından (zayıf tabaka ve levha) gelen '
+            'kararsızlığı, <b>M</b> kar yüklenmesi, rüzgâr ve ısınma gibi meteorolojik tetikleyicileri 0–1 arasında '
+            'ölçer; nihai risk <b>R</b> bu ikisinden 0–100 ölçeğinde hesaplanır. 80 ve üzeri kritik kabul edilir. '
+            'Değerlendirme metinleri yapay zekâ destekli analizle üretilmiştir ve uzman görüşünün yerini tutmaz.',
+            S.body))
+
+        doc.build(story, canvasmaker=_canvas_factory(station, FN))
         logger.info(f'PDF olusturuldu: {pdf_path}')
         return True
 
@@ -343,194 +267,253 @@ def create_langchain_pdf(
         return False
 
 
-def _day_block(day, idx, P, FN, FB):
-    items = []
-    date_str = day.get('date', '?')
-    time_str = day.get('time', '')
-    risk_s   = float(day.get('risk_score', 0))
-    risk_100 = risk_s * 10
-    rc       = _rcol(risk_100)
-    S_val    = float(day.get('S_score', 0) or 0)
-    M_val    = float(day.get('M_score', 0) or 0)
-    rl       = _rlabel(risk_100)
+# ───────────────────────── yardımcılar ─────────────────────────
 
-    hdr = Table([[
-        P(f'{idx:02d}   {date_str}  {time_str}', bold=True, size=12),
-        P(f'Risk: {risk_s:.1f} / 10  ({risk_100:.0f} / 100)  —  {rl}',
-          bold=True, size=10, color=rc, align=TA_RIGHT),
-    ]], colWidths=[9*cm, 8*cm])
-    hdr.setStyle(TableStyle([
-        ('BACKGROUND',    (0,0),(-1,-1), C['n100']),
-        ('LINEBEFORE',    (0,0),(0,-1),  4, C['black']),
-        ('LINEBELOW',     (0,-1),(-1,-1), 1, C['n300']),
-        ('TOPPADDING',    (0,0),(-1,-1), 10),
-        ('BOTTOMPADDING', (0,0),(-1,-1), 10),
-        ('LEFTPADDING',   (0,0),(-1,-1), 12),
-        ('RIGHTPADDING',  (0,0),(-1,-1), 10),
-    ]))
-    items.append(hdr)
-    items.append(Spacer(1, .2*cm))
-    items.append(_s_table(day, S_val, P, FN, FB))
-    items.append(Spacer(1, .15*cm))
-    items.append(_m_table(day, M_val, P, FN, FB))
-    items.append(Spacer(1, .15*cm))
-
-    kar = (day.get('snowpack_analysis', '') or '').strip()
-    met = (day.get('meteo_analysis',    '') or '').strip()
-    mek = (day.get('risk_mechanism',    '') or '').strip()
-
-    if not kar and not met:
-        rc_list = day.get('root_causes', []) or []
-        exp     = (day.get('explanation', '') or '').strip()
-        if rc_list: kar = '  '.join(str(c) for c in rc_list if c)
-        if exp:     mek = exp
-
-    def _ai_cell(title, text, width):
-        return Table([
-            [Paragraph(title, ParagraphStyle(
-                '_at', fontName=FB, fontSize=8.5,
-                textColor=C['black'], leading=13))],
-            [Spacer(1, .08*cm)],
-            [Paragraph(text or '—', ParagraphStyle(
-                '_ab', fontName=FN, fontSize=8.5,
-                textColor=C['dark'], leading=13,
-                alignment=TA_JUSTIFY))],
-        ], colWidths=[width])
-
-    if kar or met:
-        two = Table([[
-            _ai_cell('KAR ÖRTÜSÜ ANALİZİ',  kar, 8.1*cm),
-            _ai_cell('METEOROLOJİK ANALİZ', met, 8.1*cm),
-        ]], colWidths=[8.5*cm, 8.5*cm])
-        two.setStyle(TableStyle([
-            ('BACKGROUND',    (0,0),(-1,-1), C['n100']),
-            ('BOX',           (0,0),(-1,-1), .4, C['n300']),
-            ('LINEBETWEEN',   (0,0),(0,-1),  .4, C['n300']),
-            ('TOPPADDING',    (0,0),(-1,-1), 8),
-            ('BOTTOMPADDING', (0,0),(-1,-1), 8),
-            ('LEFTPADDING',   (0,0),(-1,-1), 10),
-            ('RIGHTPADDING',  (0,0),(-1,-1), 10),
-            ('VALIGN',        (0,0),(-1,-1), 'TOP'),
-        ]))
-        items.append(two)
-
-    if mek:
-        items.append(Spacer(1, .1*cm))
-        mek_t = Table([[
-            Paragraph('FİZİKSEL MEKANİZMA', ParagraphStyle(
-                '_mt', fontName=FB, fontSize=8.5,
-                textColor=C['black'], leading=13)),
-            Paragraph(mek, ParagraphStyle(
-                '_mb', fontName=FN, fontSize=8.5,
-                textColor=C['dark'], leading=13,
-                alignment=TA_JUSTIFY)),
-        ]], colWidths=[4.5*cm, 12.5*cm])
-        mek_t.setStyle(TableStyle([
-            ('BACKGROUND',    (0,0),(-1,-1), C['white']),
-            ('BOX',           (0,0),(-1,-1), .4, C['n300']),
-            ('LINEBEFORE',    (0,0),(0,-1),  2.5, C['black']),
-            ('TOPPADDING',    (0,0),(-1,-1), 8),
-            ('BOTTOMPADDING', (0,0),(-1,-1), 8),
-            ('LEFTPADDING',   (0,0),(-1,-1), 10),
-            ('RIGHTPADDING',  (0,0),(-1,-1), 10),
-            ('VALIGN',        (0,0),(-1,-1), 'TOP'),
-        ]))
-        items.append(mek_t)
-
-    return items
+MARGIN_X = 2.5 * cm
+TEXT = colors.HexColor('#1a1a1a')
+GRAY = colors.HexColor('#6b6b6b')
+LINE = colors.HexColor('#bdbdbd')
+HEAD_BG = colors.HexColor('#efefef')
 
 
-def _s_table(day, S_val, P, FN, FB):
-    wl  = bool(day.get('weak_layer_present', False))
-    dep = day.get('weak_layer_depth_cm', 0)
-    gr  = day.get('weak_layer_grain_type', 'Bilinmiyor')
-    sl  = bool(day.get('slab_present', False))
-    th  = day.get('slab_thickness_cm', 0)
-    hd  = day.get('slab_hardness_avg', 0)
+class _Styles:
+    def __init__(self, FN, FB):
+        base = dict(fontName=FN, textColor=TEXT, allowWidows=0, allowOrphans=0)
+        self.title = ParagraphStyle('title', **{**base, 'fontName': FB}, fontSize=20, leading=25, spaceAfter=3)
+        self.subtitle = ParagraphStyle('subtitle', **{**base, 'textColor': GRAY}, fontSize=11, leading=15)
+        self.h1 = ParagraphStyle('h1', **{**base, 'fontName': FB}, fontSize=13, leading=17,
+                                 spaceBefore=14, spaceAfter=6, keepWithNext=1)
+        self.h2 = ParagraphStyle('h2', **{**base, 'fontName': FB}, fontSize=11, leading=15,
+                                 spaceBefore=10, spaceAfter=4, keepWithNext=1)
+        self.body = ParagraphStyle('body', **base, fontSize=10, leading=14.5, alignment=TA_JUSTIFY, spaceAfter=6)
+        self.caption = ParagraphStyle('caption', **{**base, 'textColor': GRAY}, fontSize=8.5, leading=12,
+                                      spaceBefore=3, spaceAfter=12)
+        self.th = ParagraphStyle('th', **{**base, 'fontName': FB}, fontSize=8.8, leading=11.5)
+        self.td = ParagraphStyle('td', **base, fontSize=9, leading=12)
+        self.tdc = ParagraphStyle('tdc', **base, fontSize=9, leading=12, alignment=TA_CENTER)
+        self.key = ParagraphStyle('key', **{**base, 'textColor': GRAY}, fontSize=9.5, leading=13)
+        self.val = ParagraphStyle('val', **base, fontSize=9.5, leading=13)
 
-    def yn(v):
-        return P('Mevcut' if v else 'Yok', bold=True, size=9,
-                 color=C['yes'] if v else C['no'])
 
-    rows = [
-        [P(f'S = {S_val:.3f}   |   Kar Yapısı (Snowpack)',
-           bold=True, size=9, color=C['white']),
-         P('Değer / Notlar', bold=True, size=8.5, color=C['white'], align=TA_RIGHT)],
-        [P('Weak Layer',   bold=True, size=9, color=C['white']), yn(wl)],
-        [P('  Derinlik',   size=9), P(_depth(dep))],
-        [P('  Grain Type', size=9), P(str(gr))],
-        [P('Slab',         bold=True, size=9, color=C['white']), yn(sl)],
-        [P('  Kalınlık',   size=9), P(_thick(th))],
-        [P('  Hardness',   size=9), P(_hard(hd))],
-    ]
-    t = Table(rows, colWidths=[5.5*cm, 11.5*cm])
+def _read_only():
+    """Yazdırılabilir, kopyalanabilir ama düzenlenemez PDF."""
+    try:
+        import secrets
+        from reportlab.lib.pdfencrypt import StandardEncryption
+        return StandardEncryption(userPassword='', ownerPassword=secrets.token_hex(16),
+                                  canPrint=1, canModify=0, canCopy=1, canAnnotate=0, strength=128)
+    except Exception as e:
+        logger.warning(f'PDF korumasi eklenemedi: {e}')
+        return None
+
+
+def _canvas_factory(station, FN):
+    """Her sayfaya üst bilgi (ilk sayfa hariç) ve 'Sayfa X / Y' yazan tuval."""
+    from reportlab.pdfgen.canvas import Canvas
+
+    class _NumberedCanvas(Canvas):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            self._pages = []
+
+        def showPage(self):
+            self._pages.append(dict(self.__dict__))
+            self._startPage()
+
+        def save(self):
+            total = len(self._pages)
+            for st in self._pages:
+                self.__dict__.update(st)
+                self._decorate(total)
+                super().showPage()
+            super().save()
+
+        def _decorate(self, total):
+            w, h = A4
+            n = self._pageNumber
+            self.saveState()
+            self.setFillColor(GRAY)
+            self.setFont(FN, 8)
+            if n > 1:
+                self.drawString(MARGIN_X, h - 1.6 * cm, f'Çığ Risk Analizi Raporu · {station}')
+                self.drawRightString(w - MARGIN_X, h - 1.6 * cm, datetime.now().strftime('%d.%m.%Y'))
+                self.setStrokeColor(LINE); self.setLineWidth(0.5)
+                self.line(MARGIN_X, h - 1.75 * cm, w - MARGIN_X, h - 1.75 * cm)
+            self.drawCentredString(w / 2, 1.2 * cm, f'Sayfa {n} / {total}')
+            self.restoreState()
+
+    return _NumberedCanvas
+
+
+def _kv_table(pairs, S, widths):
+    rows = [[Paragraph(_esc(k), S.key), Paragraph(_esc(v), S.val)] for k, v in pairs]
+    t = Table(rows, colWidths=widths, hAlign='LEFT')
     t.setStyle(TableStyle([
-        ('SPAN',          (0,0),(-1,0)),
-        ('BACKGROUND',    (0,0),(-1,0),  C['dark']),
-        ('BACKGROUND',    (0,1),(0,1),   C['dark']),
-        ('BACKGROUND',    (1,1),(1,3),   C['n100']),
-        ('BACKGROUND',    (0,2),(0,3),   C['mid']),
-        ('BACKGROUND',    (0,4),(0,4),   C['dark']),
-        ('BACKGROUND',    (1,4),(1,6),   C['n100']),
-        ('BACKGROUND',    (0,5),(0,6),   C['mid']),
-        ('FONTNAME',      (0,0),(-1,-1), FN),
-        ('FONTSIZE',      (0,0),(-1,-1), 9),
-        ('TOPPADDING',    (0,0),(-1,-1), 6),
-        ('BOTTOMPADDING', (0,0),(-1,-1), 6),
-        ('LEFTPADDING',   (0,0),(-1,-1), 10),
-        ('RIGHTPADDING',  (0,0),(-1,-1), 10),
-        ('GRID',          (0,0),(-1,-1), .3, C['n300']),
-        ('VALIGN',        (0,0),(-1,-1), 'MIDDLE'),
-        ('LINEABOVE',     (0,4),(-1,4),  1, C['dark']),
+        ('LINEBELOW', (0, 0), (-1, -1), 0.4, LINE),
+        ('LINEABOVE', (0, 0), (-1, 0), 0.4, LINE),
+        ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+        ('LEFTPADDING', (0, 0), (-1, -1), 0), ('RIGHTPADDING', (0, 0), (-1, -1), 6),
+        ('VALIGN', (0, 0), (-1, -1), 'TOP'),
     ]))
+    t.spaceAfter = 8
     return t
 
 
-def _m_table(day, M_val, P, FN, FB):
-    loading = float(day.get('loading_snow_v3',  0) or 0)
-    wind    = float(day.get('wind_slab_v3',     0) or 0)
-    warming = float(day.get('warming_rain_v3',  0) or 0)
-    rapid   = float(day.get('rapid_loading_v3', 0) or 0)
-
-    factors = [
-        ('Loading  (24h)',  loading,  0.40),
-        ('Wind Slab',       wind,     0.30),
-        ('Warming / Rain',  warming,  0.60),
-        ('Rapid Loading',   rapid,    0.35),
-    ]
-
-    rows = [[
-        P(f'M = {M_val:.3f}   |   Meteoroloji (Meteo)',
-          bold=True, size=9, color=C['white']),
-        P('Skor',    bold=True, size=8.5, color=C['white'], align=TA_CENTER),
-        P('Ağırlık', bold=True, size=8.5, color=C['white'], align=TA_CENTER),
-        P('Katkı',   bold=True, size=8.5, color=C['white'], align=TA_CENTER),
-    ]]
-
-    bg_overrides = []
-    for i, (lbl, sc, wt) in enumerate(factors):
-        katki_lbl, katki_col = _katki(sc, wt)
-        dom = katki_lbl == 'DOMINANT'
-        rows.append([
-            P(f'{lbl}  ◀' if dom else lbl, bold=dom, size=9),
-            P(f'{sc:.3f}', bold=dom, size=9, align=TA_CENTER),
-            P(f'{wt:.2f}', size=9, align=TA_CENTER),
-            P(katki_lbl, bold=dom, size=9, color=katki_col, align=TA_CENTER),
-        ])
-        row_bg = C['n200'] if dom else (C['n100'] if i % 2 == 0 else C['white'])
-        bg_overrides.append(('BACKGROUND', (0,i+1),(-1,i+1), row_bg))
-
-    t = Table(rows, colWidths=[7*cm, 3*cm, 3*cm, 4*cm])
+def _grid_table(rows, widths, repeat=1):
+    t = Table(rows, colWidths=widths, repeatRows=repeat, hAlign='LEFT')
     t.setStyle(TableStyle([
-        ('BACKGROUND', (0,0),(-1,0), C['dark']),
-        ('FONTNAME',   (0,0),(-1,-1), FN),
-        ('FONTSIZE',   (0,0),(-1,-1), 9),
-        ('TOPPADDING', (0,0),(-1,-1), 6),
-        ('BOTTOMPADDING',(0,0),(-1,-1), 6),
-        ('LEFTPADDING', (0,0),(-1,-1), 10),
-        ('RIGHTPADDING',(0,0),(-1,-1), 10),
-        ('GRID',       (0,0),(-1,-1), .3, C['n300']),
-        ('VALIGN',     (0,0),(-1,-1), 'MIDDLE'),
-        ('ALIGN',      (1,1),(-1,-1), 'CENTER'),
-    ] + bg_overrides))
+        ('BACKGROUND', (0, 0), (-1, 0), HEAD_BG),
+        ('GRID', (0, 0), (-1, -1), 0.4, LINE),
+        ('TOPPADDING', (0, 0), (-1, -1), 4), ('BOTTOMPADDING', (0, 0), (-1, -1), 4),
+        ('LEFTPADDING', (0, 0), (-1, -1), 5), ('RIGHTPADDING', (0, 0), (-1, -1), 5),
+        ('VALIGN', (0, 0), (-1, -1), 'MIDDLE'),
+    ]))
+    t.spaceAfter = 10
     return t
+
+
+def _day_section(d, num, S, TW):
+    r100 = float(d.get('risk_score', 0) or 0) * 10
+    head = Paragraph(f'{num} {_fmt_date(d.get("date"))} {d.get("time", "")} — risk {r100:.0f} / 100 '
+                     f'({_level_tr(r100)})', S.h2)
+
+    wl = bool(d.get('weak_layer_present', False))
+    sl = bool(d.get('slab_present', False))
+    snow = [
+        [Paragraph('Kar örtüsü', S.th), Paragraph(f'S = {float(d.get("S_score", 0) or 0):.3f}', S.th)],
+        [Paragraph('Zayıf tabaka', S.td), Paragraph('Var' if wl else 'Yok', S.td)],
+        [Paragraph('Zayıf tabaka derinliği', S.td), Paragraph(_fmt_num(d.get('weak_layer_depth_cm'), ' cm', 1) if wl else '—', S.td)],
+        [Paragraph('Tane tipi', S.td), Paragraph(_grain_name(d.get('weak_layer_grain_type')) if wl else '—', S.td)],
+        [Paragraph('Levha (slab)', S.td), Paragraph('Var' if sl else 'Yok', S.td)],
+        [Paragraph('Levha kalınlığı', S.td), Paragraph(_fmt_num(d.get('slab_thickness_cm'), ' cm', 1) if sl else '—', S.td)],
+        [Paragraph('Levha sertliği', S.td), Paragraph(_hardness_name(d.get('slab_hardness_avg')) if sl else '—', S.td)],
+    ]
+    met = [[Paragraph(f'Meteoroloji (M = {float(d.get("M_score", 0) or 0):.3f})', S.th),
+            Paragraph('Skor', S.th), Paragraph('Katkı', S.th)]]
+    for key, name, wt in FACTORS:
+        sc = float(d.get(key, 0) or 0)
+        met.append([Paragraph(name, S.td), Paragraph(f'{sc:.3f}', S.tdc), Paragraph(_katki_tr(sc * wt), S.td)])
+
+    gap = 0.4 * cm
+    lw = (TW - gap) * 0.48
+    rw = TW - gap - lw
+    left = _grid_table(snow, [lw * 0.58, lw * 0.42])
+    right = _grid_table(met, [rw * 0.52, rw * 0.2, rw * 0.28])
+    pair = Table([[left, '', right]], colWidths=[lw, gap, rw], hAlign='LEFT')
+    pair.setStyle(TableStyle([('LEFTPADDING', (0, 0), (-1, -1), 0), ('RIGHTPADDING', (0, 0), (-1, -1), 0),
+                              ('TOPPADDING', (0, 0), (-1, -1), 0), ('BOTTOMPADDING', (0, 0), (-1, -1), 0),
+                              ('VALIGN', (0, 0), (-1, -1), 'TOP')]))
+
+    out = [KeepTogether([head, pair, Spacer(1, 0.25 * cm)])]
+    kar = (d.get('snowpack_analysis') or '').strip()
+    mete = (d.get('meteo_analysis') or '').strip()
+    mek = (d.get('risk_mechanism') or '').strip()
+    if not kar and not mete:
+        rc = d.get('root_causes') or []
+        kar = ' '.join(str(c) for c in rc if c)
+        mek = mek or (d.get('explanation') or '').strip()
+    for label, txt in (('Kar örtüsü değerlendirmesi.', kar), ('Meteorolojik değerlendirme.', mete),
+                       ('Fiziksel mekanizma.', mek)):
+        if txt:
+            out.append(Paragraph(f'<b>{label}</b> {_esc(txt)}', S.body))
+    return out
+
+
+FACTORS = [
+    ('loading_snow_v3', 'Kar yüklenmesi (24 sa)', 0.40),
+    ('wind_slab_v3', 'Rüzgâr levhası', 0.30),
+    ('warming_rain_v3', 'Isınma / yağmur', 0.60),
+    ('rapid_loading_v3', 'Hızlı yüklenme', 0.35),
+]
+
+
+def _level_tr(v):
+    if v >= 80: return 'Kritik'
+    if v >= 60: return 'Yüksek'
+    if v >= 40: return 'Orta'
+    if v >= 20: return 'Düşük'
+    return 'Güvenli'
+
+
+def _dominant(d):
+    best = max(FACTORS, key=lambda f: float(d.get(f[0], 0) or 0) * f[2])
+    return best[1] if float(d.get(best[0], 0) or 0) > 0 else '—'
+
+
+def _katki_tr(v):
+    if v >= 0.50: return 'Baskın'
+    if v >= 0.25: return 'Yüksek'
+    if v >= 0.10: return 'Orta'
+    if v > 0.01: return 'Düşük'
+    return 'Çok düşük'
+
+
+GRAINS = {1: 'Yeni kar (PP)', 2: 'Ayrışmış kar (DF)', 3: 'Yuvarlak taneler (RG)', 4: 'Köşeli taneler (FC)',
+          5: 'Derin kırağı (DH)', 6: 'Yüzey kırağısı (SH)', 7: 'Erime-donma (MF)', 8: 'Buz (IF)', 9: 'Graupel (PPgp)'}
+
+
+def _grain_name(g):
+    if g is None or g == '':
+        return '—'
+    s = str(g).strip().upper()
+    for code, name in (('PP', 1), ('DF', 2), ('RG', 3), ('FC', 4), ('DH', 5), ('SH', 6), ('MF', 7), ('IF', 8)):
+        if s.startswith(code):
+            return GRAINS[name]
+    try:
+        return GRAINS.get(int(float(s)) // 100, f'Kod {s}')
+    except ValueError:
+        return str(g)
+
+
+def _hardness_name(h):
+    try:
+        v = abs(float(h))
+    except (TypeError, ValueError):
+        return '—'
+    if v < 0.5:
+        return '—'
+    names = {1: 'Çok yumuşak (F)', 2: 'Yumuşak (4F)', 3: 'Orta (1F)', 4: 'Sert (P)', 5: 'Çok sert (K)', 6: 'Buz'}
+    return f'{names.get(min(6, max(1, round(v))), "")} · {v:.1f}'
+
+
+def _fmt_date(v):
+    if not v:
+        return '—'
+    s = str(v)[:10]
+    try:
+        return datetime.strptime(s, '%Y-%m-%d').strftime('%d.%m.%Y')
+    except ValueError:
+        return str(v)
+
+
+def _fmt_range(r):
+    parts = [p.strip() for p in str(r or '').replace('->', '→').split('→')]
+    if len(parts) == 2:
+        return f'{_fmt_date(parts[0])} – {_fmt_date(parts[1])}'
+    return str(r) if r else '—'
+
+
+def _fmt_coords(c):
+    try:
+        lat, lon = [float(x) for x in str(c).split(',')[:2]]
+        return f'{lat:.4f}° K, {lon:.4f}° D'
+    except Exception:
+        return str(c) if c else '—'
+
+
+def _fmt_num(v, unit='', nd=1):
+    try:
+        return f'{float(v):.{nd}f}{unit}'
+    except (TypeError, ValueError):
+        return '—'
+
+
+def _clean_station(name):
+    """'Bölge #3 (Kuzey, 37.9°)' → 'Bölge #3'; eğim ve yön zaten ayrıca yazılır."""
+    import re
+    return re.sub(r'\s*\([^)]*\)\s*$', '', str(name)).strip() or str(name)
+
+
+def _esc(t):
+    from xml.sax.saxutils import escape
+    return escape(str(t)).replace('\n', '<br/>')

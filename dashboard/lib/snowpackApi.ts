@@ -174,6 +174,13 @@ class SnowpackApiService {
     }
   }
 
+  /** Calisan simulasyonun gercek ilerlemesi (backend PRO dosyasindan okur). */
+  async getProgress(stationId: string): Promise<{ stage: string; percent: number; current_date: string | null }> {
+    const res = await fetch(`${this.baseUrl}/api/snowpack/progress/${encodeURIComponent(stationId)}`)
+    if (!res.ok) throw new Error('progress unavailable')
+    return res.json()
+  }
+
   async getResults(simulationId: string): Promise<SnowpackResultsResponse> {
     try {
       console.log('🔄 Getting simulation results...', simulationId)

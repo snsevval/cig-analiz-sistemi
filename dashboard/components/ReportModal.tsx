@@ -48,7 +48,7 @@ export function ReportModal({ reportData, onClose }: ReportModalProps) {
       : '—'
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div className="app-popup fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       {/* Backdrop */}
       <div className="absolute inset-0" onClick={onClose} />
 
@@ -57,7 +57,7 @@ export function ReportModal({ reportData, onClose }: ReportModalProps) {
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-white/10 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-purple-500/40 to-pink-500/40 flex items-center justify-center border border-purple-400/60 shadow-[0_0_16px_rgba(168,85,247,0.45)]">
+            <div className="w-9 h-9 rounded-2xl bg-gradient-to-br from-purple-500/40 to-pink-500/40 flex items-center justify-center border border-purple-400/60 shadow-[0_0_16px_rgba(229,35,47,0.45)]">
               <FileText size={18} className="text-white" />
             </div>
             <div>

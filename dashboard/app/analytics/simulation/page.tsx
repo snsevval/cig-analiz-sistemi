@@ -1,9 +1,11 @@
 'use client'
 
+import PageLoading from '@/components/PageLoading'
 import { TERRAIN_URL } from '@/lib/config'
 import { useEffect, useRef, useState, useCallback, Suspense } from 'react'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { ArrowLeft, Upload, X, FileWarning } from 'lucide-react'
+import { PageHeader, BarDivider, barStyle } from '@/components/theme/RedTheme'
 
 const mono  = "'Share Tech Mono', 'Courier New', monospace"
 const bebas = "'Bebas Neue', 'Impact', sans-serif"
@@ -100,17 +102,17 @@ function TifModal({ errorMsg, onClose, onLoad }: TifModalProps) {
   }
 
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}>
-      <div style={{ width: '100%', maxWidth: '460px', margin: '1rem', background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(24px)', border: '1px solid rgba(100,180,220,0.15)', borderRadius: '12px', padding: '1.75rem', fontFamily: mono, position: 'relative' }}>
-        <button onClick={onClose} style={{ position: 'absolute', top: '12px', right: '12px', background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(100,180,220,0.4)' }}><X size={18} /></button>
+    <div className="app-popup" style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.75)', backdropFilter: 'blur(6px)' }}>
+      <div className="popup-box" style={{ width: '100%', maxWidth: '460px', margin: '1rem', background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(24px)', border: '1px solid rgba(229,35,47,0.15)', borderRadius: '12px', padding: '1.75rem', fontFamily: mono, position: 'relative' }}>
+        <button onClick={onClose} style={{ position: 'absolute', top: '12px', right: '12px', background: 'none', border: 'none', cursor: 'pointer', color: 'rgba(229,35,47,0.4)' }}><X size={18} /></button>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '1rem' }}>
           <FileWarning size={20} style={{ color: 'rgba(251,146,60,0.85)', flexShrink: 0 }} />
           <div>
-            <p style={{ fontFamily: bebas, fontSize: '1.1rem', letterSpacing: '0.22em', color: 'rgba(251,146,60,0.9)', textTransform: 'uppercase' }}>Arazi Bulunamadi</p>
-            <p style={{ fontFamily: mono, fontSize: '0.68rem', color: 'rgba(120,160,200,0.55)', marginTop: '2px', letterSpacing: '0.06em' }}>{errorMsg}</p>
+            <p data-title style={{ fontFamily: bebas, fontSize: '1.1rem', letterSpacing: '0.22em', color: 'rgba(251,146,60,0.9)', textTransform: 'uppercase' }}>Arazi Bulunamadi</p>
+            <p style={{ fontFamily: mono, fontSize: '0.68rem', color: 'rgba(160,160,160,0.55)', marginTop: '2px', letterSpacing: '0.06em' }}>{errorMsg}</p>
           </div>
         </div>
-        <p style={{ fontSize: '0.75rem', color: 'rgba(180,210,230,0.75)', marginBottom: '1.1rem', lineHeight: 1.7, letterSpacing: '0.04em' }}>
+        <p style={{ fontSize: '0.75rem', color: 'rgba(211,211,211,0.75)', marginBottom: '1.1rem', lineHeight: 1.7, letterSpacing: '0.04em' }}>
           Bu koordinat icin DEM verisi bulunamadi. GeoTIFF (.tif) dosyanizi yukleyerek simulasyona devam edebilirsiniz.
         </p>
         <div
@@ -118,22 +120,22 @@ function TifModal({ errorMsg, onClose, onLoad }: TifModalProps) {
           onDragLeave={() => setDragging(false)}
           onDrop={e => { e.preventDefault(); setDragging(false); const f = e.dataTransfer.files[0]; if (f) processFile(f) }}
           onClick={() => fileRef.current?.click()}
-          style={{ border: `1px dashed ${dragging ? 'rgba(34,211,238,0.6)' : 'rgba(100,180,220,0.2)'}`, borderRadius: '8px', padding: '1.5rem', textAlign: 'center', cursor: 'pointer', background: dragging ? 'rgba(34,211,238,0.04)' : 'rgba(255,255,255,0.02)', transition: 'all 0.2s' }}
+          style={{ border: `1px dashed ${dragging ? 'rgba(229,35,47,0.6)' : 'rgba(229,35,47,0.2)'}`, borderRadius: '8px', padding: '1.5rem', textAlign: 'center', cursor: 'pointer', background: dragging ? 'rgba(229,35,47,0.04)' : 'rgba(255,255,255,0.02)', transition: 'all 0.2s' }}
         >
-          <Upload size={24} style={{ color: 'rgba(34,211,238,0.55)', margin: '0 auto 0.6rem', display: 'block' }} />
+          <Upload size={24} style={{ color: 'rgba(229,35,47,0.55)', margin: '0 auto 0.6rem', display: 'block' }} />
           {loading
-            ? <p style={{ fontFamily: bebas, fontSize: '1rem', letterSpacing: '0.2em', color: 'rgba(34,211,238,0.7)' }}>ISLENIYOR...</p>
+            ? <p style={{ fontFamily: bebas, fontSize: '1rem', letterSpacing: '0.2em', color: 'rgba(229,35,47,0.7)' }}>ISLENIYOR...</p>
             : fileName
-              ? <p style={{ fontSize: '0.8rem', color: 'rgba(34,211,238,0.85)', letterSpacing: '0.06em' }}>{fileName}</p>
+              ? <p style={{ fontSize: '0.8rem', color: 'rgba(229,35,47,0.85)', letterSpacing: '0.06em' }}>{fileName}</p>
               : <>
-                  <p style={{ fontSize: '0.78rem', color: 'rgba(180,210,230,0.65)', letterSpacing: '0.05em' }}>.tif / .tiff dosyasini surekle birak</p>
-                  <p style={{ fontSize: '0.68rem', color: 'rgba(100,150,180,0.45)', marginTop: '4px' }}>veya tikla</p>
+                  <p style={{ fontSize: '0.78rem', color: 'rgba(211,211,211,0.65)', letterSpacing: '0.05em' }}>.tif / .tiff dosyasini surekle birak</p>
+                  <p style={{ fontSize: '0.68rem', color: 'rgba(146,146,146,0.45)', marginTop: '4px' }}>veya tikla</p>
                 </>
           }
         </div>
         <input ref={fileRef} type="file" accept=".tif,.tiff" style={{ display: 'none' }} onChange={e => { const f = e.target.files?.[0]; if (f) processFile(f) }} />
         {parseErr && <p style={{ fontSize: '0.72rem', color: 'rgba(239,68,68,0.85)', marginTop: '0.75rem', textAlign: 'center', letterSpacing: '0.05em' }}>- {parseErr}</p>}
-        <p style={{ fontSize: '0.63rem', color: 'rgba(100,140,170,0.4)', marginTop: '1rem', textAlign: 'center', lineHeight: 1.6, letterSpacing: '0.04em' }}>SRTM, ASTER veya herhangi bir yukseklik GeoTIFF dosyasi desteklenir.</p>
+        <p style={{ fontSize: '0.63rem', color: 'rgba(139,139,139,0.4)', marginTop: '1rem', textAlign: 'center', lineHeight: 1.6, letterSpacing: '0.04em' }}>SRTM, ASTER veya herhangi bir yukseklik GeoTIFF dosyasi desteklenir.</p>
       </div>
     </div>
   )
@@ -448,7 +450,7 @@ function SimulationContent() {
   const glassCard: React.CSSProperties = {
     background: 'rgba(0,0,0,0.82)',
     backdropFilter: 'blur(18px)',
-    border: '1px solid rgba(100,180,220,0.15)',
+    border: '1px solid rgba(229,35,47,0.15)',
     borderRadius: '10px',
     padding: '14px 16px',
     display: 'flex',
@@ -460,7 +462,7 @@ function SimulationContent() {
     fontFamily: bebas,
     fontSize: '0.95rem',
     letterSpacing: '0.25em',
-    color: 'rgba(100,180,220,0.75)',
+    color: 'rgba(229,35,47,0.75)',
     textTransform: 'uppercase' as const,
   }
 
@@ -472,25 +474,25 @@ function SimulationContent() {
     fontSize: '0.92rem',
     letterSpacing: '0.18em',
     background: active ? `rgba(${accentRgb},0.2)` : 'rgba(255,255,255,0.04)',
-    border: `1px solid ${active ? `rgba(${accentRgb},0.65)` : 'rgba(100,180,220,0.14)'}`,
-    color: active ? `rgb(${accentRgb})` : 'rgba(160,200,220,0.75)',
+    border: `1px solid ${active ? `rgba(${accentRgb},0.65)` : 'rgba(229,35,47,0.14)'}`,
+    color: active ? `rgb(${accentRgb})` : 'rgba(198,198,198,0.75)',
     transition: 'all 0.15s',
   })
 
   const numInput: React.CSSProperties = {
     width: '58px', padding: '6px 8px', borderRadius: '6px',
-    border: '1px solid rgba(100,180,220,0.18)',
+    border: '1px solid rgba(229,35,47,0.18)',
     background: 'rgba(0,0,0,0.5)',
-    color: 'rgba(200,225,245,0.92)',
+    color: 'rgba(228,228,228,0.92)',
     fontSize: '0.8rem', fontFamily: mono, textAlign: 'center' as const,
   }
 
   // Kamera tuşu — büyütüldü
   const camBtn: React.CSSProperties = {
     width: '52px', height: '52px', borderRadius: '10px',
-    border: '1px solid rgba(100,180,220,0.25)',
+    border: '1px solid rgba(229,35,47,0.25)',
     background: 'rgba(0,0,0,0.82)',
-    color: 'rgba(180,220,240,0.92)',
+    color: 'rgba(218,218,218,0.92)',
     cursor: 'pointer', fontSize: '20px', fontWeight: 'bold',
     display: 'flex', alignItems: 'center', justifyContent: 'center',
   }
@@ -501,52 +503,22 @@ function SimulationContent() {
 
       {showTifModal && <TifModal errorMsg={tifErrorMsg} onClose={() => setShowTifModal(false)} onLoad={handleTifLoad} />}
 
-      {/* HEADER */}
-      <div style={{
-        position: 'fixed', top: 0, left: 0, right: 0, zIndex: 10,
-        height: '58px',
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '0 1.25rem',
-        background: 'rgba(0,0,0,0.88)',
-        backdropFilter: 'blur(20px)',
-        borderBottom: '1px solid rgba(100,180,220,0.12)',
-      }}>
-        {/* Sol */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          <button onClick={() => router.back()} style={{
-            display: 'flex', alignItems: 'center', gap: '5px',
-            background: 'none', border: '1px solid rgba(100,180,220,0.22)',
-            borderRadius: '6px', padding: '6px 12px', cursor: 'pointer',
-            color: 'rgba(100,180,220,0.75)',
-            fontFamily: bebas, fontSize: '0.88rem', letterSpacing: '0.18em',
-          }}>
-            <ArrowLeft size={13} /> GERİ
-          </button>
-
-          <div style={{ width: '1px', height: '22px', background: 'rgba(100,180,220,0.12)' }} />
-
-          {/* Dağ logosu */}
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-            <path d="M2 20 L8 8 L12 14 L16 6 L22 20 Z" fill="rgba(100,180,220,0.18)" stroke="rgba(100,180,220,0.45)" strokeWidth="1.2" strokeLinejoin="round" />
-            <path d="M12 14 L16 6 L22 20" fill="rgba(34,211,238,0.08)" stroke="rgba(34,211,238,0.35)" strokeWidth="1" strokeLinejoin="round" />
-          </svg>
-
-          <div>
-            <p style={{ fontFamily: bebas, fontSize: '1.2rem', letterSpacing: '0.28em', color: 'rgba(200,225,245,0.95)', textTransform: 'uppercase', lineHeight: 1 }}>Çığ Simülasyonu</p>
-            <p style={{ fontFamily: mono, fontSize: '0.62rem', color: 'rgba(100,150,180,0.55)', letterSpacing: '0.08em', marginTop: '2px' }}>Sol tık: kar ekle · R: sıfırla · Sürükle: kamera</p>
-          </div>
-        </div>
-
-        {/* Orta — koordinat */}
+      {/* ÜST BAR */}
+      <PageHeader
+        title="Çığ Simülasyonu"
+        subtitle="Sol tık: kar ekle · R: sıfırla · Sürükle: kamera"
+        onBack={() => router.back()}
+        right={
+          <>
         <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
           <input value={latVal} onChange={e => setLatVal(e.target.value)} placeholder="Enlem"
-            style={{ width: '104px', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(100,180,220,0.2)', background: 'rgba(0,0,0,0.55)', color: 'rgba(200,225,245,0.92)', fontSize: '0.78rem', fontFamily: mono }} />
+            style={{ width: '104px', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(229,35,47,0.2)', background: 'rgba(0,0,0,0.55)', color: 'rgba(228,228,228,0.92)', fontSize: '0.78rem', fontFamily: mono }} />
           <input value={lonVal} onChange={e => setLonVal(e.target.value)} placeholder="Boylam"
-            style={{ width: '104px', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(100,180,220,0.2)', background: 'rgba(0,0,0,0.55)', color: 'rgba(200,225,245,0.92)', fontSize: '0.78rem', fontFamily: mono }} />
+            style={{ width: '104px', padding: '6px 10px', borderRadius: '6px', border: '1px solid rgba(229,35,47,0.2)', background: 'rgba(0,0,0,0.55)', color: 'rgba(228,228,228,0.92)', fontSize: '0.78rem', fontFamily: mono }} />
           <button onClick={handleLoad} style={{
             padding: '7px 16px', borderRadius: '6px',
-            border: '1px solid rgba(34,211,238,0.4)', background: 'rgba(34,211,238,0.1)',
-            color: 'rgba(34,211,238,0.95)', cursor: 'pointer',
+            border: '1px solid rgba(229,35,47,0.4)', background: 'rgba(229,35,47,0.1)',
+            color: 'rgba(229,35,47,0.95)', cursor: 'pointer',
             fontFamily: bebas, fontSize: '0.95rem', letterSpacing: '0.2em',
           }}>YÜKLE</button>
           <button onClick={() => { setTifErrorMsg('Manuel TIF yükleme.'); setShowTifModal(true) }} style={{
@@ -569,11 +541,11 @@ function SimulationContent() {
           </button>
         </div>
 
-        {/* Sağ — durum */}
-        <div style={{ fontFamily: mono, fontSize: '0.72rem', color: 'rgba(130,170,200,0.65)', maxWidth: '280px', textAlign: 'right', letterSpacing: '0.05em' }}>
-          {status}
-        </div>
-      </div>
+            <BarDivider />
+            <span style={{ ...barStyle.text, maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis' }}>{status}</span>
+          </>
+        }
+      />
 
       {/* SOL PANEL */}
       <div style={{ position: 'fixed', left: '14px', bottom: '18px', zIndex: 10, display: 'flex', flexDirection: 'column', gap: '8px', userSelect: 'none' }}>
@@ -582,7 +554,7 @@ function SimulationContent() {
         <div style={glassCard}>
           <p style={sectionLabel}>Görünüm</p>
           <div style={{ display: 'flex', gap: '5px' }}>
-            <button style={modeBtn(!heatmapMode, '126,184,255')} onClick={() => setHeatmapMode(false)}>Normal</button>
+            <button style={modeBtn(!heatmapMode, '229,35,47')} onClick={() => setHeatmapMode(false)}>Normal</button>
             <button style={modeBtn(heatmapMode,  '255,107,107')} onClick={() => setHeatmapMode(true)}>Heatmap</button>
           </div>
         </div>
@@ -592,7 +564,7 @@ function SimulationContent() {
           <p style={sectionLabel}>Kar Yükü</p>
           <div style={{ display: 'flex', gap: '5px' }}>
             {[{ label: 'Düşük', v: 8 }, { label: 'Orta', v: 18 }, { label: 'Yüksek', v: 40 }].map(({ label: l, v }) => (
-              <button key={v} style={modeBtn(snowAmount === v, '126,184,255')} onClick={() => setSnowAmount(v)}>{l}</button>
+              <button key={v} style={modeBtn(snowAmount === v, '229,35,47')} onClick={() => setSnowAmount(v)}>{l}</button>
             ))}
           </div>
         </div>
@@ -602,9 +574,9 @@ function SimulationContent() {
           <p style={sectionLabel}>Bariyer</p>
 
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-            <span style={{ fontSize: '0.75rem', fontFamily: mono, color: 'rgba(140,180,210,0.7)', letterSpacing: '0.06em' }}>En (m)</span>
+            <span style={{ fontSize: '0.75rem', fontFamily: mono, color: 'rgba(179,179,179,0.7)', letterSpacing: '0.06em' }}>En (m)</span>
             <input type="number" min={1} value={barrierW} onChange={e => setBarrierW(Number(e.target.value))} style={numInput} />
-            <span style={{ fontSize: '0.75rem', fontFamily: mono, color: 'rgba(140,180,210,0.7)', letterSpacing: '0.06em' }}>Boy (m)</span>
+            <span style={{ fontSize: '0.75rem', fontFamily: mono, color: 'rgba(179,179,179,0.7)', letterSpacing: '0.06em' }}>Boy (m)</span>
             <input type="number" min={1} value={barrierH} onChange={e => setBarrierH(Number(e.target.value))} style={numInput} />
           </div>
 
@@ -615,8 +587,8 @@ function SimulationContent() {
                 width: '40px', height: '40px', borderRadius: '7px', cursor: 'pointer',
                 fontFamily: mono, fontSize: '16px', fontWeight: 'bold',
                 background: barrierAngle === a.deg ? 'rgba(251,146,60,0.2)' : 'rgba(255,255,255,0.04)',
-                border: `1px solid ${barrierAngle === a.deg ? 'rgba(251,146,60,0.65)' : 'rgba(100,180,220,0.14)'}`,
-                color: barrierAngle === a.deg ? 'rgba(251,146,60,0.95)' : 'rgba(160,200,220,0.6)',
+                border: `1px solid ${barrierAngle === a.deg ? 'rgba(251,146,60,0.65)' : 'rgba(229,35,47,0.14)'}`,
+                color: barrierAngle === a.deg ? 'rgba(251,146,60,0.95)' : 'rgba(198,198,198,0.6)',
                 transition: 'all 0.15s',
               }}>{a.label}</button>
             ))}
@@ -627,8 +599,8 @@ function SimulationContent() {
             padding: '8px 14px', borderRadius: '8px', cursor: 'pointer',
             fontFamily: bebas, fontSize: '0.95rem', letterSpacing: '0.2em',
             background: barrierMode ? 'rgba(251,146,60,0.18)' : 'rgba(255,255,255,0.04)',
-            border: `1px solid ${barrierMode ? 'rgba(251,146,60,0.6)' : 'rgba(100,180,220,0.14)'}`,
-            color: barrierMode ? 'rgba(251,146,60,0.95)' : 'rgba(160,200,220,0.75)',
+            border: `1px solid ${barrierMode ? 'rgba(251,146,60,0.6)' : 'rgba(229,35,47,0.14)'}`,
+            color: barrierMode ? 'rgba(251,146,60,0.95)' : 'rgba(198,198,198,0.75)',
             transition: 'all 0.15s',
           }}>
             {barrierMode ? '✕  İPTAL' : '+  Bariyer Ekle'}
@@ -661,11 +633,7 @@ function SimulationContent() {
 
 export default function SimulationPage() {
   return (
-    <Suspense fallback={
-      <div style={{ minHeight: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <p style={{ fontFamily: bebas, fontSize: '1.1rem', letterSpacing: '0.3em', color: 'rgba(100,150,180,0.6)' }}>YÜKLENİYOR...</p>
-      </div>
-    }>
+    <Suspense fallback={<PageLoading />}>
       <SimulationContent />
     </Suspense>
   )

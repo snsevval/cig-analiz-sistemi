@@ -154,7 +154,7 @@ export default function LandingPage() {
       const cx = size / 2, cy = size / 2, r = size / 2 - 2
       ctx.clearRect(0, 0, size, size)
       const arms = 6
-      ctx.strokeStyle = 'rgba(200,235,255,1)'
+      ctx.strokeStyle = 'rgba(235,235,235,1)'
       ctx.lineWidth = 2
       ctx.lineCap = 'round'
       for (let i = 0; i < arms; i++) {
@@ -173,7 +173,7 @@ export default function LandingPage() {
         }
       }
       ctx.beginPath(); ctx.arc(cx, cy, 2.5, 0, Math.PI * 2)
-      ctx.fillStyle = 'rgba(220,245,255,1)'; ctx.fill()
+      ctx.fillStyle = 'rgba(247,247,247,1)'; ctx.fill()
       return new THREE.CanvasTexture(c)
     }
 
@@ -330,7 +330,7 @@ export default function LandingPage() {
         const dash = fill * CIRCUMFERENCE
         cursorProgressRef.current.style.strokeDashoffset = String(CIRCUMFERENCE - dash)
         const glow = Math.round(fill * 12)
-        cursorProgressRef.current.style.filter = `drop-shadow(0 0 ${glow}px rgba(120,200,240,0.9))`
+        cursorProgressRef.current.style.filter = `drop-shadow(0 0 ${glow}px rgba(229,35,47,0.9))`
       }
       renderer.render(scene, camera)
     }
@@ -394,8 +394,8 @@ export default function LandingPage() {
           transition: color 0.2s, text-shadow 0.2s;
         }
         .nav-link-item:hover {
-          color: rgba(180,230,255,1);
-          text-shadow: 0 0 16px rgba(120,200,240,0.9), 0 0 32px rgba(120,200,240,0.3);
+          color: rgba(226,226,226,1);
+          text-shadow: 0 0 16px rgba(229,35,47,0.9), 0 0 32px rgba(229,35,47,0.3);
         }
 
         /* LOGO — büyük Bebas Neue */
@@ -405,7 +405,7 @@ export default function LandingPage() {
           letter-spacing: 0.12em;
           color: rgba(255,255,255,0.95);
           line-height: 1;
-          filter: drop-shadow(0 0 14px rgba(120,200,240,0.35));
+          filter: drop-shadow(0 0 14px rgba(229,35,47,0.35));
         }
 
         /* COPYRIGHT — Share Tech Mono, çok ince */
@@ -413,7 +413,7 @@ export default function LandingPage() {
           font-family: 'Share Tech Mono', 'Courier New', monospace;
           font-size: 0.6rem;
           letter-spacing: 0.08em;
-          color: rgba(180,210,230,0.5);
+          color: rgba(211,211,211,0.5);
           line-height: 1.6;
         }
 
@@ -423,15 +423,15 @@ export default function LandingPage() {
           align-items: center;
           gap: 0.5rem;
           padding: 5px 12px;
-          border: 1px solid rgba(120,200,240,0.25);
+          border: 1px solid rgba(229,35,47,0.25);
           border-radius: 2px;
-          background: rgba(120,200,240,0.05);
+          background: rgba(229,35,47,0.05);
         }
         .status-badge-label {
           font-family: 'Bebas Neue', sans-serif;
           font-size: 0.9rem;
           letter-spacing: 0.3em;
-          color: rgba(200,235,255,0.9);
+          color: rgba(235,235,235,0.9);
         }
 
         /* CENTER HERO TEXT */
@@ -439,7 +439,7 @@ export default function LandingPage() {
           font-family: 'Share Tech Mono', monospace;
           font-size: 0.7rem;
           letter-spacing: 0.55em;
-          color: rgba(100,180,220,0.6);
+          color: rgba(229,35,47,0.6);
           text-transform: uppercase;
           animation: flicker 4s ease-in-out infinite, fadeInUp 1s ease 0.2s both;
         }
@@ -451,7 +451,7 @@ export default function LandingPage() {
           color: rgba(255,255,255,0.96);
           text-transform: uppercase;
           line-height: 0.95;
-          filter: drop-shadow(0 0 30px rgba(120,200,240,0.2));
+          filter: drop-shadow(0 0 30px rgba(229,35,47,0.2));
           animation: fadeInUp 1s ease 0.4s both;
         }
 
@@ -460,7 +460,7 @@ export default function LandingPage() {
           font-style: italic;
           font-size: 0.85rem;
           letter-spacing: 0.12em;
-          color: rgba(140,200,230,0.6);
+          color: rgba(229,35,47,0.6);
           animation: fadeInUp 1s ease 0.6s both;
         }
 
@@ -468,7 +468,7 @@ export default function LandingPage() {
           font-family: 'Share Tech Mono', monospace;
           font-size: 0.6rem;
           letter-spacing: 0.38em;
-          color: rgba(100,180,220,0.45);
+          color: rgba(229,35,47,0.45);
           text-transform: uppercase;
           animation: flicker 4s ease-in-out 0.5s infinite, fadeInUp 1s ease 0.8s both;
         }
@@ -483,7 +483,7 @@ export default function LandingPage() {
           font-family: 'Share Tech Mono', monospace;
           font-size: 0.58rem;
           letter-spacing: 0.18em;
-          color: rgba(120,180,210,0.45);
+          color: rgba(229,35,47,0.45);
           line-height: 1.8;
           text-transform: uppercase;
         }
@@ -493,14 +493,14 @@ export default function LandingPage() {
           font-family: 'Share Tech Mono', monospace;
           font-size: 0.6rem;
           letter-spacing: 0.3em;
-          color: rgba(160,210,240,0.5);
+          color: rgba(206,206,206,0.5);
           text-transform: uppercase;
         }
         .manifesto-text {
           font-family: 'Playfair Display', 'Georgia', serif;
           font-style: italic;
           font-size: 0.72rem;
-          color: rgba(200,230,245,0.65);
+          color: rgba(231,231,231,0.65);
           line-height: 1.7;
           text-align: right;
           max-width: 180px;
@@ -527,47 +527,6 @@ export default function LandingPage() {
         style={{ position: 'fixed', inset: 0, zIndex: 5, cursor: 'none' }}
       />
 
-      {/* ── NAVBAR ── */}
-      <nav style={{
-        position: 'fixed', top: 0, left: 0, width: '100%', zIndex: 100,
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '0 2.8rem', height: '68px',
-        background: 'linear-gradient(180deg, rgba(2,8,18,0.88) 0%, rgba(2,8,18,0) 100%)',
-        backdropFilter: 'blur(6px)',
-        WebkitBackdropFilter: 'blur(6px)',
-        borderBottom: '1px solid rgba(120,200,240,0.1)',
-      }}>
-        {/* Left: nav links */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '2.4rem' }}>
-          <a href="/analytics" className="nav-link-item">İstasyon Seç</a>
-          <div style={{ width: '1px', height: '16px', background: 'rgba(120,200,240,0.15)' }} />
-          <a href="/analytics" className="nav-link-item">Analiz Yap</a>
-        </div>
-
-        {/* Center: SVG logo */}
-        <div style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>
-          <svg width="48" height="36" viewBox="0 0 80 60" fill="none"
-            style={{ opacity: 0.95, filter: 'drop-shadow(0 0 10px rgba(120,200,240,0.5))' }}>
-            <polyline points="52,48 68,18 84,48" stroke="rgba(120,200,240,0.35)" strokeWidth="1.5" strokeLinejoin="round" />
-            <polyline points="4,48 28,8 44,32" stroke="rgba(220,240,255,0.95)" strokeWidth="2" strokeLinejoin="round" />
-            <polyline points="44,32 58,14 76,48" stroke="rgba(220,240,255,0.95)" strokeWidth="2" strokeLinejoin="round" />
-            <polyline points="24,14 28,8 32,14" stroke="rgba(255,255,255,1)" strokeWidth="1.8" strokeLinejoin="round" />
-            <polyline points="54,20 58,14 62,20" stroke="rgba(255,255,255,1)" strokeWidth="1.8" strokeLinejoin="round" />
-          </svg>
-        </div>
-
-        {/* Right: status badge */}
-        <div className="status-badge">
-          <div style={{
-            width: '6px', height: '6px', borderRadius: '50%',
-            background: 'rgba(100,220,255,1)',
-            boxShadow: '0 0 8px rgba(100,220,255,0.8)',
-            animation: 'pulse-dot 2.5s ease-in-out infinite',
-          }} />
-          <span className="status-badge-label">TÜBİTAK</span>
-        </div>
-      </nav>
-
       {/* ── HERO TEXT (center) ── */}
       <div style={{
         position: 'fixed', top: 0, left: 0, width: '100%', height: '100%',
@@ -586,22 +545,10 @@ export default function LandingPage() {
         <svg viewBox="0 0 1400 280" xmlns="http://www.w3.org/2000/svg" style={{ width: '100%', height: 'auto', display: 'block' }}>
           <text x="50%" y="240" textAnchor="middle"
             fontFamily="'Bebas Neue', Impact, sans-serif" fontSize="220" fontWeight="400"
-            letterSpacing="60" fill="none" stroke="rgba(140,175,195,0.12)" strokeWidth="1">
+            letterSpacing="60" fill="none" stroke="rgba(175,175,175,0.12)" strokeWidth="1">
             METEO
           </text>
         </svg>
-      </div>
-
-      {/* ── BOTTOM-LEFT CORNER INFO ── */}
-      <div style={{
-        position: 'fixed', bottom: '2rem', left: '2.8rem',
-        zIndex: 20, pointerEvents: 'none',
-      }}>
-        <div className="corner-info">
-          // Copyright © 2026<br />
-          Meteoroloji Gözlem<br />
-          Tüm Hakları Saklıdır
-        </div>
       </div>
 
       {/* ── RIGHT SIDE MANIFESTO ── */}
@@ -622,14 +569,14 @@ export default function LandingPage() {
       {/* ── CUSTOM CURSOR ── */}
       <div ref={cursorDotRef} style={{
         position: 'fixed', width: '6px', height: '6px',
-        background: 'rgba(120,200,240,0.9)', borderRadius: '50%',
+        background: 'rgba(229,35,47,0.9)', borderRadius: '50%',
         pointerEvents: 'none', zIndex: 9999,
         transform: 'translate(-50%,-50%)',
-        boxShadow: '0 0 10px rgba(120,200,240,0.6)',
+        boxShadow: '0 0 10px rgba(229,35,47,0.6)',
       }} />
       <div ref={cursorRingRef} style={{
         position: 'fixed', width: '30px', height: '30px',
-        border: '1px solid rgba(120,200,240,0.3)', borderRadius: '50%',
+        border: '1px solid rgba(229,35,47,0.3)', borderRadius: '50%',
         pointerEvents: 'none', zIndex: 9998,
         transform: 'translate(-50%,-50%)',
       }} />

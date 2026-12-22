@@ -2,6 +2,8 @@
 
 import React, { useState } from 'react'
 import dynamic from 'next/dynamic'
+import { useRouter } from 'next/navigation'
+import { PageHeader, BAR_HEIGHT } from '@/components/theme/RedTheme'
 import { Mountain, Maximize2, Info } from 'lucide-react'
 
 const MapComponent = dynamic(() => import('@/components/TerrainAnalysisMap'), { 
@@ -35,6 +37,7 @@ interface AnalysisResult {
 }
 
 export default function StationPlannerPage() {
+  const router = useRouter()
   const [selectedPoint, setSelectedPoint] = useState<{ lat: number; lon: number } | null>(null)
   const [analysisResult, setAnalysisResult] = useState<AnalysisResult | null>(null)
   const [viewMode, setViewMode] = useState<'map' | 'split' | '3d'>('map')
@@ -123,15 +126,11 @@ export default function StationPlannerPage() {
   return (
     <div className="h-screen flex flex-col bg-dark-300">
       {/* Header */}
-      <div className="h-16 border-b border-dark-200 flex items-center justify-between px-6 bg-dark-100">
-        <div className="flex items-center gap-3">
-          <div>
-            <h1 className="text-xl font-bold text-white">Station Planner</h1>
-            <p className="text-xs text-gray-400">Terrain analysis & optimal placement finder</p>
-          </div>
-        </div>
-
-        {/* View Mode Toggle */}
+      <PageHeader
+        title="İstasyon Planlayıcı"
+        subtitle="Arazi analizi ve uygun istasyon yeri bulma"
+        onBack={() => router.back()}
+        right={
         <div className="flex gap-2">
           <button
             onClick={() => setViewMode('map')}
@@ -167,7 +166,9 @@ export default function StationPlannerPage() {
             3D Fullscreen
           </button>
         </div>
-      </div>
+        }
+      />
+      <div style={{ height: BAR_HEIGHT, flexShrink: 0 }} />
 
       {/* Main Content */}
       <div className="flex-1 flex overflow-hidden relative">

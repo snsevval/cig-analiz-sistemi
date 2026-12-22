@@ -310,7 +310,7 @@ class NasaPowerApiService {
         timezone: 1  // Turkey timezone (UTC+3)
       },
       // SMET format: timestamp julian TA RH VW DW ISWR RSWR ILWR TSS TSG PSUM HS ts1 ts2 ts3
-      fields: ['timestamp', 'julian', 'TA', 'RH', 'VW', 'DW', 'ISWR', 'RSWR', 'ILWR', 'TSS', 'TSG', 'PSUM', 'HS', 'ts1', 'ts2', 'ts3'],
+      fields: ['timestamp', 'TA', 'RH', 'VW', 'DW', 'ISWR', 'RSWR', 'ILWR', 'TSS', 'TSG', 'PSUM', 'HS', 'ts1', 'ts2', 'ts3'],
       data: []
     }
 
@@ -380,7 +380,8 @@ class NasaPowerApiService {
     let smetContent = 'SMET 1.1 ASCII\n'
     smetContent += '[HEADER]\n'
     smetContent += `station_id       = ${smetData.header.station_id}\n`
-    smetContent += `station_name     = ${smetData.header.station_name}\n`
+    // SMET'te '#' yorum başlatır; 'Bölge #3' adı kesilmesin
+    smetContent += `station_name     = ${String(smetData.header.station_name).replace(/#\s*/g, '')}\n`
     smetContent += `latitude         = ${smetData.header.latitude}\n`
     smetContent += `longitude        = ${smetData.header.longitude}\n`
     smetContent += `altitude         = ${smetData.header.altitude}\n`
@@ -388,15 +389,13 @@ class NasaPowerApiService {
     smetContent += `tz               = ${smetData.header.timezone}\n`
     smetContent += `creation         = ${new Date().toISOString()}\n`
     smetContent += `source           = NASA POWER API, Open-Meteo (PSUM + gap filling)\n`
-    smetContent += `\n`
     smetContent += `fields           = ${smetData.fields.join(' ')}\n`
-    smetContent += `units_offset     = 0 0 273.15 0 0 0 0 0 0 273.15 273.15 0 0 273.15 273.15 273.15\n`
-    smetContent += `units_multiplier = 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1\n`
-    smetContent += `\n`
+    smetContent += `units_offset     = 0 273.15 0 0 0 0 0 0 273.15 273.15 0 0 273.15 273.15 273.15\n`
+    smetContent += `units_multiplier = 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1\n`
     smetContent += '[DATA]\n'
 
     smetData.data.forEach(row => {
-      smetContent += `${row.timestamp}  ${row.julian.toFixed(5)}  ${row.TA.toFixed(1)}  ${row.RH.toFixed(3)}  ${row.VW.toFixed(1)}  ${row.DW.toFixed(0)}  ${row.ISWR.toFixed(1)}  ${row.RSWR.toFixed(1)}  ${row.ILWR.toFixed(1)}  ${row.TSS.toFixed(1)}  ${row.TSG.toFixed(1)}  ${row.PSUM.toFixed(1)}  ${row.HS.toFixed(3)}  ${row.TS1.toFixed(1)}  ${row.TS2.toFixed(1)}  ${row.TS3.toFixed(1)}\n`
+      smetContent += `${row.timestamp}  ${row.TA.toFixed(1)}  ${row.RH.toFixed(3)}  ${row.VW.toFixed(1)}  ${row.DW.toFixed(0)}  ${row.ISWR.toFixed(1)}  ${row.RSWR.toFixed(1)}  ${row.ILWR.toFixed(1)}  ${row.TSS.toFixed(1)}  ${row.TSG.toFixed(1)}  ${row.PSUM.toFixed(1)}  ${row.HS.toFixed(3)}  ${row.TS1.toFixed(1)}  ${row.TS2.toFixed(1)}  ${row.TS3.toFixed(1)}\n`
     })
 
     return smetContent

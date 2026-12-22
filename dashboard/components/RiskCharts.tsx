@@ -61,6 +61,12 @@ interface RiskChartsProps {
   slope: number
   aspectName: string
   proData?: ProDataPoint[]
+  place?: string
+  lat?: string | null
+  lon?: string | null
+  from?: string | null
+  to?: string | null
+  actions?: React.ReactNode
 }
 
 interface RiskDataPointV3 extends RiskDataPoint {
@@ -358,7 +364,7 @@ function LayerProfileSVG({ layerVizData, layerScatterData }: LayerProfileSVGProp
               textAnchor="middle"
               transform={`rotate(-90, -35, ${innerHeight / 2})`}
             >
-              Height (cm)
+              Yükseklik (cm)
             </text>
 
             {/* Layer columns */}
@@ -472,35 +478,35 @@ function LayerProfileSVG({ layerVizData, layerScatterData }: LayerProfileSVGProp
               {hoveredLayer.kind === 'weak' ? (
                 <>
                   <p className="text-orange-300">
-                    <span className="font-medium">Weak layer marker</span>
+                    <span className="font-medium">Zayıf tabaka işareti</span>
                   </p>
                   <p className="text-gray-300">
-                    <span className="font-medium">Y:</span> {Number(hoveredLayer.z_top_cm ?? 0).toFixed(1)} cm
+                    <span className="font-medium">Yükseklik:</span> {Number(hoveredLayer.z_top_cm ?? 0).toFixed(1)} cm
                   </p>
                   <p className="text-gray-300">
-                    <span className="font-medium">Grain:</span> {String(hoveredLayer.grain_type ?? '-')}
+                    <span className="font-medium">Tane tipi:</span> {String(hoveredLayer.grain_type ?? '-')}
                   </p>
                 </>
               ) : (
                 <>
                   <p className="text-gray-300">
-                    <span className="font-medium">Layer {hoveredLayer.layerIndex}:</span>{' '}
+                    <span className="font-medium">Katman {hoveredLayer.layerIndex}:</span>{' '}
                     {Number(hoveredLayer.z_bot_cm ?? 0).toFixed(1)} - {Number(hoveredLayer.z_top_cm ?? 0).toFixed(1)} cm
                   </p>
                   <p className="text-gray-300">
-                    <span className="font-medium">Thickness:</span> {Number(hoveredLayer.thickness_cm ?? 0).toFixed(1)} cm
+                    <span className="font-medium">Kalınlık:</span> {Number(hoveredLayer.thickness_cm ?? 0).toFixed(1)} cm
                   </p>
                   <p className="text-gray-300">
-                    <span className="font-medium">Grain:</span> {String(hoveredLayer.grain_type ?? '-')}
-                    {hoveredLayer.isWeak && <span className="text-orange-300 ml-1">⚠️ WEAK</span>}
+                    <span className="font-medium">Tane tipi:</span> {String(hoveredLayer.grain_type ?? '-')}
+                    {hoveredLayer.isWeak && <span className="text-orange-300 ml-1">⚠️ ZAYIF</span>}
                   </p>
                   <p className="text-gray-300">
-                    <span className="font-medium">Hardness:</span>{' '}
-                    {hoveredLayer.hardness != null ? Number(hoveredLayer.hardness).toFixed(1) : 'N/A'}
+                    <span className="font-medium">Sertlik:</span>{' '}
+                    {hoveredLayer.hardness != null ? Number(hoveredLayer.hardness).toFixed(1) : 'Yok'}
                   </p>
                   {hoveredLayer.density_kg_m3 && (
                     <p className="text-gray-300">
-                      <span className="font-medium">Density:</span> {Number(hoveredLayer.density_kg_m3).toFixed(0)} kg/m³
+                      <span className="font-medium">Yoğunluk:</span> {Number(hoveredLayer.density_kg_m3).toFixed(0)} kg/m³
                     </p>
                   )}
                 </>
@@ -509,7 +515,7 @@ function LayerProfileSVG({ layerVizData, layerScatterData }: LayerProfileSVGProp
 
             {hoveredLayer.slab_present && hoveredLayer.kind !== 'weak' && (
               <div className="mt-2 pt-2 border-t border-white/10">
-                <p className="text-orange-400 text-[10px] font-semibold">🔴 SLAB STRUCTURE DETECTED</p>
+                <p className="text-orange-400 text-[10px] font-semibold">🔴 LEVHA (SLAB) YAPISI TESPİT EDİLDİ</p>
               </div>
             )}
           </div>
@@ -522,7 +528,7 @@ function LayerProfileSVG({ layerVizData, layerScatterData }: LayerProfileSVGProp
 // ========================================
 // 🎯 Main RiskCharts Component
 // ========================================
-export default function RiskCharts({ riskData, slope, aspectName, proData }: RiskChartsProps) {
+export default function RiskCharts({ riskData, slope, aspectName, proData, place, lat, lon, from, to, actions }: RiskChartsProps) {
   
   useEffect(() => {
     console.log('🧱 [RiskCharts] proData:', proData)
@@ -849,24 +855,24 @@ const hourlyDataWithPro = useMemo(() => {
       const riskScore = data.risk_score_v3_0_100 || 0
       let riskColor = '#10B981' // green
       let riskIcon = '🟢'
-      let riskLabel = 'Low'
+      let riskLabel = 'Düşük'
       
       if (riskScore >= 80) {
         riskColor = '#EF4444'
         riskIcon = '🔴'
-        riskLabel = 'Very High'
+        riskLabel = 'Çok Yüksek'
       } else if (riskScore >= 60) {
         riskColor = '#F97316'
         riskIcon = '🟠'
-        riskLabel = 'High'
+        riskLabel = 'Yüksek'
       } else if (riskScore >= 40) {
         riskColor = '#FBBF24'
         riskIcon = '🟡'
-        riskLabel = 'Moderate'
+        riskLabel = 'Orta'
       } else if (riskScore >= 20) {
         riskColor = '#10B981'
         riskIcon = '🟢'
-        riskLabel = 'Low'
+        riskLabel = 'Düşük'
       }
 
       return (
@@ -890,7 +896,7 @@ const hourlyDataWithPro = useMemo(() => {
           {/* 🔵 S - SNOWPACK */}
           <div className="space-y-1.5 mb-2">
             <div className="flex items-center justify-between">
-              <p className="text-[10px] font-semibold text-blue-300">🔵 S Structure</p>
+              <p className="text-[10px] font-semibold text-blue-300">🔵 S Yapı</p>
               <p className="text-xs font-bold text-blue-200">
                 {typeof data.S_snowpack_instability_v3 === 'number' 
                   ? data.S_snowpack_instability_v3.toFixed(3) 
@@ -899,16 +905,16 @@ const hourlyDataWithPro = useMemo(() => {
             </div>
             <div className="pl-3 space-y-0.5 text-[9px] text-gray-300">
               <div className="flex justify-between">
-                <span>Weak:</span>
+                <span>Zayıf tabaka:</span>
                 <span className="font-mono">{data.weak_layer_depth_cm ? `✓ ${data.weak_layer_depth_cm.toFixed(0)}cm` : '✗'}</span>
               </div>
               <div className="flex justify-between">
-                <span>Slab:</span>
+                <span>Levha:</span>
                 <span className="font-mono">{data.slab_thickness_cm ? `✓ ${data.slab_thickness_cm.toFixed(0)}cm` : '✗'}</span>
               </div>
               {data.slab_hardness_avg && (
                 <div className="flex justify-between">
-                  <span>Hardness:</span>
+                  <span>Sertlik:</span>
                   <span className="font-mono">{data.slab_hardness_avg.toFixed(1)}</span>
                 </div>
               )}
@@ -918,7 +924,7 @@ const hourlyDataWithPro = useMemo(() => {
           {/* 🟣 M - METEOROLOGY */}
           <div className="space-y-1.5 mb-2">
             <div className="flex items-center justify-between">
-              <p className="text-[10px] font-semibold text-purple-300">🟣 M Trigger</p>
+              <p className="text-[10px] font-semibold text-purple-300">🟣 M Tetikleyici</p>
               <p className="text-xs font-bold text-purple-200">
                 {typeof data.M_meteo_trigger_v3 === 'number' 
                   ? data.M_meteo_trigger_v3.toFixed(3) 
@@ -928,19 +934,19 @@ const hourlyDataWithPro = useMemo(() => {
             <div className="pl-3 space-y-0.5 text-[9px] text-gray-300">
               {typeof data.loading_snow_v3 === 'number' && (
                 <div className="flex justify-between">
-                  <span>Loading:</span>
+                  <span>Yüklenme:</span>
                   <span className="font-mono text-blue-300">{data.loading_snow_v3.toFixed(3)}</span>
                 </div>
               )}
               {typeof data.wind_slab_v3 === 'number' && (
                 <div className="flex justify-between">
-                  <span>Wind:</span>
+                  <span>Rüzgâr:</span>
                   <span className="font-mono text-green-300">{data.wind_slab_v3.toFixed(3)}</span>
                 </div>
               )}
               {typeof data.warming_rain_v3 === 'number' && (
                 <div className="flex justify-between">
-                  <span>Warming:</span>
+                  <span>Isınma:</span>
                   <span className="font-mono text-orange-300">{data.warming_rain_v3.toFixed(3)}</span>
                 </div>
               )}
@@ -951,19 +957,19 @@ const hourlyDataWithPro = useMemo(() => {
           <div className="border-t border-white/10 pt-1.5 space-y-0.5 text-[9px] text-gray-400">
             {typeof data.hs_cm === 'number' && (
               <div className="flex justify-between">
-                <span>Snow:</span>
+                <span>Kar:</span>
                 <span className="font-mono text-gray-300">{data.hs_cm.toFixed(0)} cm</span>
               </div>
             )}
             {typeof data.temperature === 'number' && (
               <div className="flex justify-between">
-                <span>Temp:</span>
+                <span>Sıcaklık:</span>
                 <span className="font-mono text-gray-300">{data.temperature.toFixed(1)}°C</span>
               </div>
             )}
             {typeof data.wind_speed === 'number' && (
               <div className="flex justify-between">
-                <span>Wind:</span>
+                <span>Rüzgâr:</span>
                 <span className="font-mono text-gray-300">{data.wind_speed.toFixed(1)} m/s</span>
               </div>
             )}
@@ -1015,27 +1021,32 @@ const hourlyDataWithPro = useMemo(() => {
             </p>
           </div>
 
-          {/* 🔴 FINAL RISK SCORE */}
-          <div className="bg-gradient-to-r from-orange-500/20 to-red-500/20 rounded-lg p-2 mb-3 border border-orange-500/30">
-            <p className="text-xs text-orange-200 font-semibold mb-1"> FINAL RISK SCORE</p>
-            <p className="text-2xl font-bold text-white">
-              {typeof data.risk_score_v3_0_100 === 'number' 
-                ? data.risk_score_v3_0_100.toFixed(1) 
-                : '-'}
-              <span className="text-sm text-gray-400 ml-1">/ 100</span>
-            </p>
-            <p className="text-[10px] text-gray-400 mt-1">
-              {data.risk_score_v3_0_100 >= 80 ? '🔴 Very High' :
-               data.risk_score_v3_0_100 >= 60 ? '🟠 High' :
-               data.risk_score_v3_0_100 >= 40 ? '🟡 Moderate' :
-               data.risk_score_v3_0_100 >= 20 ? '🟢 Low' : '🟢 Very Low'}
-            </p>
-          </div>
+          {/* NİHAİ RİSK SKORU: kutunun rengi risk düzeyini gösterir (yeşil → kırmızı) */}
+          {(() => {
+            const v = typeof data.risk_score_v3_0_100 === 'number' ? data.risk_score_v3_0_100 : null
+            const lvl = v == null ? null
+              : v >= 80 ? { label: 'Çok Yüksek', c: '#dc2626' }
+              : v >= 60 ? { label: 'Yüksek', c: '#ea580c' }
+              : v >= 40 ? { label: 'Orta', c: '#ca8a04' }
+              : v >= 20 ? { label: 'Düşük', c: '#16a34a' }
+              : { label: 'Çok Düşük', c: '#15803d' }
+            const c = lvl?.c ?? '#71717a'
+            return (
+              <div className="rounded-lg p-2 mb-3" style={{ background: `${c}1f`, border: `1px solid ${c}66` }}>
+                <p className="text-xs font-semibold mb-1" style={{ color: c }}>NİHAİ RİSK SKORU</p>
+                <p className="text-2xl font-bold text-white">
+                  {v != null ? v.toFixed(1) : '-'}
+                  <span className="text-sm text-gray-400 ml-1">/ 100</span>
+                </p>
+                {lvl && <p className="text-[11px] font-semibold mt-1" style={{ color: c }}>{lvl.label}</p>}
+              </div>
+            )
+          })()}
 
           {/* 🔵 S - SNOWPACK STRUCTURE */}
           <div className="space-y-2 mb-3">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-semibold text-blue-300"> Snowpack</p>
+              <p className="text-[11px] font-semibold text-blue-300"> Kar Örtüsü</p>
               <p className="text-sm font-bold text-blue-200">
                 {typeof data.S_snowpack_instability_v3 === 'number' 
                   ? data.S_snowpack_instability_v3.toFixed(3) 
@@ -1046,28 +1057,28 @@ const hourlyDataWithPro = useMemo(() => {
             {/* S detayları */}
             <div className="pl-4 space-y-1 text-[10px] text-gray-300">
               <div className="flex justify-between">
-                <span>• Weak layer present:</span>
+                <span>• Zayıf tabaka var:</span>
                 <span className="font-mono">{data.has_weak ? '+' : '-'}</span>
               </div>
               {data.weak_layer_depth_cm !== undefined && data.weak_layer_depth_cm !== null && (
                 <div className="flex justify-between">
-                  <span>• Weak depth:</span>
+                  <span>• Zayıf tabaka derinliği:</span>
                   <span className="font-mono">{data.weak_layer_depth_cm.toFixed(1)} cm</span>
                 </div>
               )}
               <div className="flex justify-between">
-                <span>• Slab present:</span>
+                <span>• Levha var:</span>
                 <span className="font-mono">{data.has_slab ? '+' : '-'}</span>
               </div>
               {data.slab_thickness_cm !== undefined && data.slab_thickness_cm !== null && data.slab_thickness_cm > 0 && (
                 <div className="flex justify-between">
-                  <span>• Slab thickness:</span>
+                  <span>• Levha kalınlığı:</span>
                   <span className="font-mono">{data.slab_thickness_cm.toFixed(1)} cm</span>
                 </div>
               )}
               {data.slab_hardness_avg !== undefined && data.slab_hardness_avg !== null && (
                 <div className="flex justify-between">
-                  <span>• Slab hardness:</span>
+                  <span>• Levha sertliği:</span>
                   <span className="font-mono">{data.slab_hardness_avg.toFixed(1)}</span>
                 </div>
               )}
@@ -1077,7 +1088,7 @@ const hourlyDataWithPro = useMemo(() => {
           {/* 🟣 M - METEOROLOGY TRIGGER */}
           <div className="space-y-2 mb-3">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-semibold text-purple-300"> Meteorology</p>
+              <p className="text-[11px] font-semibold text-purple-300"> Meteoroloji</p>
               <p className="text-sm font-bold text-purple-200">
                 {typeof data.M_meteo_trigger_v3 === 'number' 
                   ? data.M_meteo_trigger_v3.toFixed(3) 
@@ -1089,25 +1100,25 @@ const hourlyDataWithPro = useMemo(() => {
             <div className="pl-4 space-y-1 text-[10px] text-gray-300">
               {typeof data.loading_snow_v3 === 'number' && (
                 <div className="flex justify-between">
-                  <span>• Loading (snow):</span>
+                  <span>• Kar yüklenmesi:</span>
                   <span className="font-mono text-blue-300">{data.loading_snow_v3.toFixed(3)}</span>
                 </div>
               )}
               {typeof data.wind_slab_v3 === 'number' && (
                 <div className="flex justify-between">
-                  <span>• Wind slab:</span>
+                  <span>• Rüzgâr levhası:</span>
                   <span className="font-mono text-green-300">{data.wind_slab_v3.toFixed(3)}</span>
                 </div>
               )}
               {typeof data.warming_rain_v3 === 'number' && (
                 <div className="flex justify-between">
-                  <span>• Warming/rain:</span>
+                  <span>• Isınma/yağmur:</span>
                   <span className="font-mono text-orange-300">{data.warming_rain_v3.toFixed(3)}</span>
                 </div>
               )}
               {typeof data.hs_change_24h === 'number' && (
                 <div className="flex justify-between">
-                  <span>• 24h snow change:</span>
+                  <span>• 24 saatlik kar değişimi:</span>
                   <span className="font-mono">{data.hs_change_24h.toFixed(1)} cm</span>
                 </div>
               )}
@@ -1116,22 +1127,22 @@ const hourlyDataWithPro = useMemo(() => {
 
           {/*  METEO DATA */}
           <div className="border-t border-white/10 pt-2 space-y-1 text-[10px] text-gray-400">
-            <p className="font-semibold text-gray-300 mb-1"> Meteorology Data</p>
+            <p className="font-semibold text-gray-300 mb-1"> Meteorolojik Veriler</p>
             {typeof data.hs_cm === 'number' && (
               <div className="flex justify-between">
-                <span>Snow depth:</span>
+                <span>Kar derinliği:</span>
                 <span className="font-mono text-gray-300">{data.hs_cm.toFixed(1)} cm</span>
               </div>
             )}
             {typeof data.temperature === 'number' && (
               <div className="flex justify-between">
-                <span>Temperature:</span>
+                <span>Sıcaklık:</span>
                 <span className="font-mono text-gray-300">{data.temperature.toFixed(1)} °C</span>
               </div>
             )}
             {typeof data.wind_speed === 'number' && (
               <div className="flex justify-between">
-                <span>Wind speed:</span>
+                <span>Rüzgâr hızı:</span>
                 <span className="font-mono text-gray-300">{data.wind_speed.toFixed(1)} m/s</span>
               </div>
             )}
@@ -1178,25 +1189,22 @@ const hourlyDataWithPro = useMemo(() => {
   const hourlyWidth = Math.max(1100, filteredHourlyForRange.length * pxPerPoint)
 
   return (
-    <div className="w-full space-y-4 pb-8 ">
+    <div className="w-full space-y-16 pb-12">
       {/* Header */}
       <div className="backdrop-blur-xl border border-[rgba(100,180,220,0.1)] rounded-none px-4 py-3" style={{ background: 'rgba(10,10,10,0.92)' }}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-base font-semibold text-white">Risk Analysis Results</h2>
-            <p className="text-gray-400 text-[11px] mt-1">
-              Slope: {slope.toFixed(1)}° • Aspect: {aspectName} • {riskData.length} hours • {dailyData.length} days
-            </p>
+            <h2 className="text-base font-semibold text-white">Risk Analizi Sonuçları</h2>
+            <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-1 text-[14px] font-semibold text-white tabular-nums">
+              {place && <span>{place.replace(/\s*\([^)]*\)\s*$/, '')}</span>}
+              <span>{lat ? `${parseFloat(lat).toFixed(4)}°K` : '—'}, {lon ? `${parseFloat(lon).toFixed(4)}°D` : '—'}</span>
+              <span>{from || '—'} → {to || '—'}</span>
+              <span>{slope.toFixed(1)}°</span>
+              <span>{aspectName}</span>
+            </div>
           </div>
 
-          <div className="hidden md:flex items-center gap-2">
-            <span className="text-[11px] text-gray-400">Range:</span>
-            <span className="text-[11px] text-gray-200 bg-white/5 border border-white/10 px-2 py-1 rounded-full tabular-nums">
-              {filteredDailyForRange.length > 0
-                ? `${filteredDailyForRange[0]?.dateStr} → ${filteredDailyForRange[filteredDailyForRange.length - 1]?.dateStr}`
-                : '—'}
-            </span>
-          </div>
+          {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}
         </div>
       </div>
 
@@ -1205,28 +1213,7 @@ const hourlyDataWithPro = useMemo(() => {
       {/* ============================================================ */}
       
       {/* V3.1: S + M + R Ana Bileşenler - İYİLEŞTİRİLMİŞ */}
-      <div className="backdrop-blur-xl border border-[rgba(100,180,220,0.1)] rounded-none p-4" style={{ background: 'rgba(10,10,10,0.95)' }} id="chart-component-breakdown">
-        <div className="flex items-center justify-between gap-3 mb-3">
-          <h3 className="text-sm font-semibold text-white">
-              Component Breakdown
-            <span className="text-gray-400 text-xs ml-2">• S (Snowpack) + M (Meteorology) → R (Risk)</span>
-          </h3>
-          <div className="flex items-center gap-2 text-[10px]">
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-3 rounded bg-blue-500/30 border border-blue-500" />
-              <span className="text-gray-300">S (Snowpack)</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-3 rounded bg-purple-500/30 border border-purple-500" />
-              <span className="text-gray-300">M (Meteo)</span>
-            </div>
-            <div className="flex items-center gap-1">
-              <div className="w-3 h-3 rounded bg-orange-500/30 border border-orange-500" />
-              <span className="text-gray-300">R (Final Risk)</span>
-            </div>
-          </div>
-        </div>
-
+      <div className="risk-chart" id="chart-component-breakdown">
         <ResponsiveContainer width="100%" height={550}>
           <ComposedChart data={hourlyData}>
             <CartesianGrid strokeDasharray="3 3" stroke="#374151" strokeWidth={0.8} />
@@ -1293,7 +1280,7 @@ const hourlyDataWithPro = useMemo(() => {
               fill="#3B82F6"
               fillOpacity={0.25}
               strokeWidth={3}
-              name="S (Snowpack)"
+              name="S (Kar örtüsü)"
             />
 
             <Area
@@ -1304,7 +1291,7 @@ const hourlyDataWithPro = useMemo(() => {
               fill="#8B5CF6"
               fillOpacity={0.25}
               strokeWidth={3}
-              name="M (Meteo)"
+              name="M (Meteoroloji)"
             />
 
             <Line
@@ -1314,18 +1301,18 @@ const hourlyDataWithPro = useMemo(() => {
               stroke="#FB923C"
               strokeWidth={4}
               dot={false}
-              name="R (Final Risk)"
+              name="R (Nihai risk)"
             />
           </ComposedChart>
         </ResponsiveContainer>
       </div>
 
       {/* V3.1.5: Structure Score (S) + Slab Flag */}
-<div className="backdrop-blur-xl border border-[rgba(100,180,220,0.1)] rounded-none p-4" style={{ background: 'rgba(10,10,10,0.95)' }}>
+<div className="risk-chart">
   <div className="flex items-center justify-between gap-3 mb-3">
     <h3 className="text-sm font-semibold text-white">
-       (S) Structure Score + Slab Flag
-      <span className="text-gray-400 text-xs ml-2">• weak+slab score (0-1) + slab 1/0</span>
+       (S) Yapı Skoru + Levha Durumu
+      <span className="text-gray-400 text-xs ml-2">• zayıf tabaka + levha skoru (0-1) • levha var/yok (1/0)</span>
     </h3>
   </div>
 
@@ -1357,7 +1344,7 @@ const hourlyDataWithPro = useMemo(() => {
         stroke="#ef4444"
         fill="#ef4444"
         fillOpacity={0.12}
-        name="Slab flag (0/1)"
+        name="Levha var/yok (0/1)"
       />
 
       {/* structure score */}
@@ -1368,7 +1355,7 @@ const hourlyDataWithPro = useMemo(() => {
         stroke="#3B82F6"
         strokeWidth={2.5}
         dot={false}
-        name="Structure score S (0-1)"
+        name="Yapı skoru S (0-1)"
       />
     </ComposedChart>
   </ResponsiveContainer>
@@ -1376,11 +1363,11 @@ const hourlyDataWithPro = useMemo(() => {
 
 
       {/* V3.2: M Sub-Components */}
-     <div className="backdrop-blur-xl border border-[rgba(100,180,220,0.1)] rounded-none p-4" style={{ background: 'rgba(10,10,10,0.95)' }}>
+     <div className="risk-chart">
         <div className="flex items-center justify-between gap-3 mb-3">
           <h3 className="text-sm font-semibold text-white">
-             (M) Meteorology Sub-Components
-            <span className="text-gray-400 text-xs ml-2">• Loading + Wind Slab + Warming/Rain</span>
+             (M) Meteorolojik Alt Bileşenler
+            <span className="text-gray-400 text-xs ml-2">• Kar yüklenmesi + Rüzgâr levhası + Isınma/Yağmur</span>
           </h3>
         </div>
 
@@ -1412,7 +1399,7 @@ const hourlyDataWithPro = useMemo(() => {
               stroke="#3B82F6" 
               fill="#3B82F6" 
               fillOpacity={0.25} 
-              name="Loading (Snow)" 
+              name="Kar yüklenmesi" 
             />
             <Area 
               type="monotone" 
@@ -1421,7 +1408,7 @@ const hourlyDataWithPro = useMemo(() => {
               stroke="#10B981" 
               fill="#10B981" 
               fillOpacity={0.25} 
-              name="Wind Slab" 
+              name="Rüzgâr levhası" 
             />
             <Area 
               type="monotone" 
@@ -1430,7 +1417,7 @@ const hourlyDataWithPro = useMemo(() => {
               stroke="#F59E0B" 
               fill="#F59E0B" 
               fillOpacity={0.25} 
-              name="Warming/Rain" 
+              name="Isınma/Yağmur" 
             />
           </AreaChart>
         </ResponsiveContainer>
@@ -1440,14 +1427,13 @@ const hourlyDataWithPro = useMemo(() => {
       
 
       {/* 1) MAIN RISK SCORE CHART */}
-      <div className="backdrop-blur-xl border border-[rgba(100,180,220,0.1)] rounded-none p-4" style={{ background: 'rgba(10,10,10,0.95)' }}id="chart-main-risk">
+      <div className="risk-chart" id="chart-main-risk">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-2">
             <h3 className="text-sm font-semibold text-white">
-              Risk Score {' '}
+              Risk Skoru {' '}
               <span className="text-gray-400 text-xs">
-                • {riskMode === 'hourly' ? 'Hourly (scrollable)' : 'Daily aggregation'}
-                {' • hardness gate + thickness bell curve'}
+                • {riskMode === 'hourly' ? 'Saatlik (kaydırılabilir)' : 'Günlük en yüksek'}
               </span>
             </h3>
 
@@ -1463,7 +1449,7 @@ const hourlyDataWithPro = useMemo(() => {
                         : 'bg-white/5 border border-white/10 text-gray-300 hover:bg-white/10'
                     }`}
                 >
-                  {m === 'daily_max' ? 'Daily max' : 'Hourly'}
+                  {m === 'daily_max' ? 'Günlük en yüksek' : 'Saatlik'}
                 </button>
               ))}
             </div>
@@ -1473,11 +1459,11 @@ const hourlyDataWithPro = useMemo(() => {
             {filteredDailyForRange.length > 0 ? (
               <>
                 {filteredDailyForRange[0]?.dateStr} → {filteredDailyForRange[filteredDailyForRange.length - 1]?.dateStr}
-                <span className="text-gray-500"> • {filteredDailyForRange.length}d</span>
+                <span className="text-gray-500"> • {filteredDailyForRange.length} gün</span>
                 {riskMode === 'hourly' ? <span className="text-gray-500"> • {filteredHourlyForRange.length}h</span> : null}
               </>
             ) : (
-              'Loading...'
+              'Yükleniyor...'
             )}
           </span>
 
@@ -1521,7 +1507,7 @@ const hourlyDataWithPro = useMemo(() => {
                          bg-white/5 border border-white/10 hover:bg-white/10 hover:border-orange-500/40
                          transition shadow-sm"
             >
-              <span className="text-[10px] text-gray-400">Start</span>
+              <span className="text-[10px] text-gray-400">Başlangıç</span>
               <span className="text-[11px] text-gray-200 tabular-nums">{startLabel}</span>
               <span className="w-1.5 h-1.5 rounded-full bg-orange-400/80 opacity-70 group-hover:opacity-100" />
             </button>
@@ -1533,7 +1519,7 @@ const hourlyDataWithPro = useMemo(() => {
                          bg-white/5 border border-white/10 hover:bg-white/10 hover:border-orange-500/40
                          transition shadow-sm"
             >
-              <span className="text-[10px] text-gray-400">End</span>
+              <span className="text-[10px] text-gray-400">Bitiş</span>
               <span className="text-[11px] text-gray-200 tabular-nums">{endLabel}</span>
               <span className="w-1.5 h-1.5 rounded-full bg-orange-400/80 opacity-70 group-hover:opacity-100" />
             </button>
@@ -1546,16 +1532,16 @@ const hourlyDataWithPro = useMemo(() => {
                 }}
                 className="px-2 py-[3px] text-[10px] rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 transition"
               >
-                All
+                Tümü
               </button>
               <button onClick={() => setRangeDays(7)} className="px-2 py-[3px] text-[10px] rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 transition">
-                7d
+                7 gün
               </button>
               <button onClick={() => setRangeDays(14)} className="px-2 py-[3px] text-[10px] rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 transition">
-                14d
+                14 gün
               </button>
               <button onClick={() => setRangeDays(30)} className="px-2 py-[3px] text-[10px] rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-gray-300 transition">
-                30d
+                30 gün
               </button>
             </div>
           </div>
@@ -1584,12 +1570,12 @@ const hourlyDataWithPro = useMemo(() => {
               <YAxis stroke="#9CA3AF" domain={[0, 100]} ticks={[0, 20, 40, 60, 80, 100]} style={{ fontSize: '11px' }} width={40} />
               <Tooltip content={<SimpleTooltip />} />
               <Legend wrapperStyle={{ fontSize: 11, opacity: 0.9 }} />
-              <ReferenceLine y={20} stroke="#10B981" strokeDasharray="3 3" label="Low" />
-              <ReferenceLine y={40} stroke="#FBBF24" strokeDasharray="3 3" label="Moderate" />
-              <ReferenceLine y={60} stroke="#F97316" strokeDasharray="3 3" label="High" />
-              <ReferenceLine y={80} stroke="#EF4444" strokeDasharray="3 3" label="Very High" />
-              <Area type="monotone" dataKey={riskKey} stroke="none" fill="url(#riskFill)" fillOpacity={1} name="Risk Score" />
-              <Line type="monotone" dataKey={riskKey} stroke="url(#riskStroke)" strokeWidth={3} dot={{ fill: '#f97316', r: 3 }} activeDot={{ r: 6 }} name="Risk Score" />
+              <ReferenceLine y={20} stroke="#10B981" strokeDasharray="3 3" label="Düşük" />
+              <ReferenceLine y={40} stroke="#FBBF24" strokeDasharray="3 3" label="Orta" />
+              <ReferenceLine y={60} stroke="#F97316" strokeDasharray="3 3" label="Yüksek" />
+              <ReferenceLine y={80} stroke="#EF4444" strokeDasharray="3 3" label="Çok Yüksek" />
+              <Area type="monotone" dataKey={riskKey} stroke="none" fill="url(#riskFill)" fillOpacity={1} name="Risk Skoru" />
+              <Line type="monotone" dataKey={riskKey} stroke="url(#riskStroke)" strokeWidth={3} dot={{ fill: '#f97316', r: 3 }} activeDot={{ r: 6 }} name="Risk Skoru" />
             </LineChart>
           </ResponsiveContainer>
         ) : (
@@ -1605,21 +1591,21 @@ const hourlyDataWithPro = useMemo(() => {
                 <ReferenceLine y={40} stroke="#FBBF24" strokeDasharray="3 3" />
                 <ReferenceLine y={60} stroke="#F97316" strokeDasharray="3 3" />
                 <ReferenceLine y={80} stroke="#EF4444" strokeDasharray="3 3" />
-                <Line type="monotone" dataKey="risk_score_v3_0_100" stroke="url(#riskStroke)" strokeWidth={2.5} dot={false} name=" Risk Score (hourly)" />
+                <Line type="monotone" dataKey="risk_score_v3_0_100" stroke="url(#riskStroke)" strokeWidth={2.5} dot={false} name="Risk Skoru (saatlik)" />
               </LineChart>
             </div>
             <div className="mt-2 text-[11px] text-gray-500">
-              Scroll horizontally → showing {filteredHourlyForRange.length} points • chart width: {hourlyWidth}px
+              Yatay kaydırın → {filteredHourlyForRange.length} nokta gösteriliyor
             </div>
           </div>
         )}
       </div>
 
       {/* 2–5) Compact dashboard grid */}
-<div className="backdrop-blur-xl border border-[rgba(100,180,220,0.1)] rounded-none p-4" style={{ background: 'rgba(10,10,10,0.95)' }}>
+<div className="space-y-16">
         {/* 2. SNOW DEPTH */}
-        <div className="bg-[#0f172a]/95 backdrop-blur-xl border border-white/10 rounded-xl p-4" id="chart-snow-depth">
-          <h3 className="text-sm font-semibold text-white mb-2">Snow Depth (cm)</h3>
+        <div className="risk-chart" id="chart-snow-depth">
+          <h3 className="text-sm font-semibold text-white mb-2">Kar Derinliği (cm)</h3>
           <ResponsiveContainer width="100%" height={260}>
             <AreaChart data={hourlyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
@@ -1627,14 +1613,14 @@ const hourlyDataWithPro = useMemo(() => {
               <YAxis stroke="#9CA3AF" style={{ fontSize: '11px' }} width={34} />
               <Tooltip content={<SimpleTooltip />} />
               <Legend wrapperStyle={{ fontSize: 11, opacity: 0.9 }} />
-              <Area type="monotone" dataKey="hs_cm" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.25} strokeWidth={2} name="Snow Depth (cm)" />
+              <Area type="monotone" dataKey="hs_cm" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.25} strokeWidth={2} name="Kar Derinliği (cm)" />
             </AreaChart>
           </ResponsiveContainer>
         </div>
 
         {/* 3. TEMPERATURE */}
-        <div className="bg-[#0f172a]/95 backdrop-blur-xl border border-white/10 rounded-xl p-4"id="chart-temperature">
-          <h3 className="text-sm font-semibold text-white mb-2">Temperature (°C)</h3>
+        <div className="risk-chart" id="chart-temperature">
+          <h3 className="text-sm font-semibold text-white mb-2">Sıcaklık (°C)</h3>
           <ResponsiveContainer width="100%" height={260}>
             <LineChart data={hourlyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
@@ -1643,14 +1629,14 @@ const hourlyDataWithPro = useMemo(() => {
               <Tooltip content={<SimpleTooltip />} />
               <Legend wrapperStyle={{ fontSize: 11, opacity: 0.9 }} />
               <ReferenceLine y={0} stroke="#6B7280" strokeDasharray="3 3" label="0°C" />
-              <Line type="monotone" dataKey="temperature" stroke="#EF4444" strokeWidth={2} dot={false} name="Temperature (°C)" />
+              <Line type="monotone" dataKey="temperature" stroke="#EF4444" strokeWidth={2} dot={false} name="Sıcaklık (°C)" />
             </LineChart>
           </ResponsiveContainer>
         </div>
 
         {/* 4. WIND SPEED */}
-        <div className="bg-[#0f172a]/95 backdrop-blur-xl border border-white/10 rounded-xl p-4">
-          <h3 className="text-sm font-semibold text-white mb-2">Wind Speed (m/s)</h3>
+        <div className="risk-chart">
+          <h3 className="text-sm font-semibold text-white mb-2">Rüzgâr Hızı (m/s)</h3>
           <ResponsiveContainer width="100%" height={260}>
             <ComposedChart data={hourlyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
@@ -1660,14 +1646,14 @@ const hourlyDataWithPro = useMemo(() => {
               <Legend wrapperStyle={{ fontSize: 11, opacity: 0.9 }} />
               <ReferenceLine y={15} stroke="#F97316" strokeDasharray="3 3" label="15" />
               <ReferenceLine y={25} stroke="#DC2626" strokeDasharray="3 3" label="25" />
-              <Line type="monotone" dataKey="wind_speed" stroke="#6B7280" strokeWidth={2} dot={false} name="Wind Speed (m/s)" />
+              <Line type="monotone" dataKey="wind_speed" stroke="#6B7280" strokeWidth={2} dot={false} name="Rüzgâr Hızı (m/s)" />
             </ComposedChart>
           </ResponsiveContainer>
         </div>
 
         {/* 5. 24H SNOW CHANGE */}
-        <div className="bg-[#0f172a]/95 backdrop-blur-xl border border-white/10 rounded-xl p-4"id="chart-snow-change">
-          <h3 className="text-sm font-semibold text-white mb-2">24-Hour Snow Change (cm)</h3>
+        <div className="risk-chart" id="chart-snow-change">
+          <h3 className="text-sm font-semibold text-white mb-2">24 Saatlik Kar Değişimi (cm)</h3>
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={hourlyData}>
               <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
@@ -1677,7 +1663,7 @@ const hourlyDataWithPro = useMemo(() => {
               <Legend wrapperStyle={{ fontSize: 11, opacity: 0.9 }} />
               <ReferenceLine y={30} stroke="#F97316" strokeDasharray="3 3" label="30" />
               <ReferenceLine y={50} stroke="#DC2626" strokeDasharray="3 3" label="50" />
-              <Bar dataKey="hs_change_24h" fill="#3B82F6" name="24h Change (cm)" />
+              <Bar dataKey="hs_change_24h" fill="#3B82F6" name="24 saatlik değişim (cm)" />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -1685,10 +1671,10 @@ const hourlyDataWithPro = useMemo(() => {
       
 
       {/* 6. RISK COMPONENTS */}
-      <div className="bg-[#0f172a]/95 backdrop-blur-xl border border-white/10 rounded-xl p-4">
+      <div className="risk-chart">
         <div className="flex items-center justify-between gap-3 mb-2">
-          <h3 className="text-sm font-semibold text-white">Risk Components Breakdown</h3>
-          <span className="text-[11px] text-gray-400">stacked hourly</span>
+          <h3 className="text-sm font-semibold text-white">Risk Bileşenleri Dağılımı</h3>
+          <span className="text-[11px] text-gray-400">saatlik, üst üste</span>
         </div>
 
         <ResponsiveContainer width="100%" height={300}>
@@ -1698,23 +1684,21 @@ const hourlyDataWithPro = useMemo(() => {
             <YAxis stroke="#9CA3AF" style={{ fontSize: '11px' }} width={34} />
             <Tooltip content={<SimpleTooltip />} />
             <Legend wrapperStyle={{ fontSize: 11, opacity: 0.9 }} />
-            <Area type="monotone" dataKey="risk_structural" stackId="1" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.22} name="Structural" />
-            <Area type="monotone" dataKey="risk_loading" stackId="1" stroke="#8B5CF6" fill="#8B5CF6" fillOpacity={0.22} name="Loading" />
-            <Area type="monotone" dataKey="risk_trigger" stackId="1" stroke="#F59E0B" fill="#F59E0B" fillOpacity={0.22} name="Trigger" />
-            <Area type="monotone" dataKey="risk_terrain" stackId="1" stroke="#10B981" fill="#10B981" fillOpacity={0.22} name="Terrain" />
-            <Area type="monotone" dataKey="risk_aspect" stackId="1" stroke="#EF4444" fill="#EF4444" fillOpacity={0.22} name="Aspect" />
+            <Area type="monotone" dataKey="risk_structural" stackId="1" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.22} name="Yapısal" />
+            <Area type="monotone" dataKey="risk_loading" stackId="1" stroke="#8B5CF6" fill="#8B5CF6" fillOpacity={0.22} name="Yüklenme" />
+            <Area type="monotone" dataKey="risk_trigger" stackId="1" stroke="#F59E0B" fill="#F59E0B" fillOpacity={0.22} name="Tetikleyici" />
           </AreaChart>
         </ResponsiveContainer>
       </div>
 
       {/* 7. LAYER STRUCTURE VISUALIZATION - SVG */}
       {layerVizData.length > 0 && (
-        <div className="bg-[#0f172a]/95 backdrop-blur-xl border border-white/10 rounded-xl p-4">
+        <div className="risk-chart">
           <div className="flex flex-col gap-2 mb-3">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-semibold text-white">
-                Snowpack Layer Structure
-                <span className="text-gray-400 text-xs ml-2">• {layerVizData.length} timestamps</span>
+                Kar Örtüsü Katman Yapısı
+                <span className="text-gray-400 text-xs ml-2">• {layerVizData.length} zaman adımı</span>
               </h3>
             </div>
 
@@ -1734,21 +1718,21 @@ const hourlyDataWithPro = useMemo(() => {
                   <div className="w-3 h-3 rounded" style={{ background: GRAIN_COLORS[key] }} />
                   <span className="text-gray-300">
                     {label}
-                    {key === 'FC' || key === 'DH' || key === 'SH' ? ' (weak!)' : ''}
+                    {key === 'FC' || key === 'DH' || key === 'SH' ? ' (zayıf!)' : ''}
                   </span>
                 </div>
               ))}
               <div className="ml-4 flex items-center gap-1">
-                <div className="w-3 h-3 rounded bg-white/30" />
-                <span className="text-gray-300">soft</span>
+                <div className="w-3 h-3 rounded" style={{ background: 'rgba(22,22,26,0.25)' }} />
+                <span className="text-gray-300">yumuşak</span>
               </div>
               <div className="flex items-center gap-1">
-                <div className="w-3 h-3 rounded bg-white/90" />
-                <span className="text-gray-300">hard</span>
+                <div className="w-3 h-3 rounded" style={{ background: 'rgba(22,22,26,0.9)' }} />
+                <span className="text-gray-300">sert</span>
               </div>
               <div className="ml-4 flex items-center gap-1">
                 <div className="w-3 h-3 rounded" style={{ background: '#f59e0b' }} />
-                <span className="text-gray-300">weak marker</span>
+                <span className="text-gray-300">zayıf tabaka işareti</span>
               </div>
             </div>
           </div>
@@ -1759,9 +1743,9 @@ const hourlyDataWithPro = useMemo(() => {
           />
 
           <div className="mt-2 text-[11px] text-gray-500">
-            Scroll horizontally → showing {layerVizData.length} profiles •
+            Yatay kaydırın → {layerVizData.length} profil gösteriliyor •
             <span className="text-orange-400 ml-1">
-              {layerVizData.filter((d) => d.slab_present).length} with slab structure
+              {layerVizData.filter((d) => d.slab_present).length} profilde levha yapısı var
             </span>
           </div>
         </div>

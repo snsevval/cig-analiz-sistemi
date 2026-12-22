@@ -1,9 +1,10 @@
 import { Inter } from 'next/font/google'
 import './globals.css'
 import SessionGuard from './SessionGuard'
+import Guide from '@/components/guide/Guide'
 import 'maplibre-gl/dist/maplibre-gl.css' 
 
-const inter = Inter({ subsets: ['latin'] })
+const inter = Inter({ subsets: ['latin', 'latin-ext'], variable: '--font-inter', weight: ['400', '500', '600', '700', '800'] })
 
 export default function RootLayout({
   children,
@@ -11,7 +12,7 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className="dark">
+    <html lang="tr" className={`dark ${inter.variable}`}>
       <head>
         <title>MeteoSens Dashboard</title>
         <link rel="icon" href="/logo.png" type="image/png" />
@@ -23,11 +24,12 @@ export default function RootLayout({
         <script src="https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js" />
       </head>
       <body className={inter.className}>
-        <div className="min-h-screen bg-[#020617]">
+        <div className="min-h-screen bg-white">
           <main>
             <SessionGuard>{children}</SessionGuard>
           </main>
         </div>
+        <Guide />
       </body>
     </html>
   )

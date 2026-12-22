@@ -40,7 +40,7 @@ export default function PressureChart({ useExternalAPI = false, from, to }: Pres
 
             // Pressure verisini formatla
             const formatted = hourlyData.time.map((time: string, index: number) => ({
-              timestamp: new Date(time).toLocaleString('en-US', {
+              timestamp: new Date(time).toLocaleString('tr-TR', {
                 month: 'short',
                 day: '2-digit',
                 hour: '2-digit',
@@ -97,15 +97,7 @@ export default function PressureChart({ useExternalAPI = false, from, to }: Pres
       className="neu-card p-6"
     >
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-green-500 to-teal-500 flex items-center justify-center">
-          <Gauge className="text-white" size={20} />
-        </div>
-        <h3 className="text-lg font-bold">Pressure</h3>
-        {useExternalAPI && (
-          <span className="text-xs px-2 py-1 rounded bg-purple-500/20 text-purple-400">
-            Open-Meteo
-          </span>
-        )}
+        <h3 className="text-lg font-bold">Basınç</h3>
       </div>
 
       <div className="h-64">
@@ -113,28 +105,28 @@ export default function PressureChart({ useExternalAPI = false, from, to }: Pres
           <div className="skeleton h-full rounded-lg" />
         ) : data.length === 0 ? (
           <div className="h-full flex items-center justify-center">
-            <p className="text-gray-400">No data</p>
+            <p className="text-gray-400">Veri yok</p>
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.07)" />
               <XAxis
                 dataKey="timestamp"
-                stroke="#64748b"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
+                stroke="rgba(255,255,255,0.25)"
+                tick={{ fill: 'rgba(220,220,228,0.85)', fontSize: 11 }}
               />
               <YAxis
-                stroke="#64748b"
-                tick={{ fill: '#94a3b8', fontSize: 11 }}
+                stroke="rgba(255,255,255,0.25)"
+                tick={{ fill: 'rgba(220,220,228,0.85)', fontSize: 11 }}
               />
               <Tooltip content={<CustomTooltip />} />
               <Line
                 type="monotone"
                 dataKey="value"
-                stroke="#10b981"
+                stroke="#b3121c"
                 strokeWidth={2}
-                dot={{ fill: '#10b981', r: 3 }}
+                dot={false}
               />
             </LineChart>
           </ResponsiveContainer>

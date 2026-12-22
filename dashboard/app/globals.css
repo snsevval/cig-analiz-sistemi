@@ -341,3 +341,77 @@ input[type='number'] {
 
 
 @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap');
+/* ── Tek yazı tipi: bütün sayfalarda Inter (Türkçe karakterlerle) ── */
+body, body *:not(svg):not(path):not(polyline):not(polygon) {
+  font-family: var(--font-inter), 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif !important;
+}
+svg text, svg tspan { font-family: var(--font-inter), 'Inter', system-ui, sans-serif !important; }
+
+/* ── Harita kontrolleri tavana yapışık üst barın (72px) altında kalmasın ── */
+body:has(.app-bar) .leaflet-top { top: 72px !important; }
+body:has(.app-bar) :is(.maplibregl-ctrl-top-left, .maplibregl-ctrl-top-right) { top: 72px !important; }
+
+/* ── Açılan pencereler: hepsinde aynı yazı boyutu ── */
+.app-popup :is(p, span, button, label, input, select, textarea, li, small, a, td, th) {
+  font-size: 15px !important; letter-spacing: 0.01em !important; line-height: 1.45 !important;
+}
+.app-popup :is(h1, h2, h3, h4, [data-title]) {
+  font-size: 20px !important; font-weight: 700 !important; letter-spacing: 0.01em !important; line-height: 1.3 !important;
+}
+.app-popup [data-value] { font-size: 24px !important; font-weight: 700 !important; }
+.maplibregl-popup-content, .maplibregl-popup-content *, .leaflet-popup-content, .leaflet-popup-content *, .leaflet-tooltip {
+  font-size: 14px !important; letter-spacing: 0.01em !important;
+}
+
+/* ── Açılan pencereler: beyaz, sivri köşeli ── */
+.popup-box {
+  background: #ffffff !important; color: #16161a !important; border: 1px solid rgba(17,17,20,0.14) !important;
+  border-radius: 0 !important; box-shadow: 0 24px 60px rgba(0,0,0,0.35) !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.popup-box *:not([data-value]):not([data-dim]):not([data-accent]):not([data-primary]):not([data-primary] *) { color: #16161a !important; }
+.popup-box [data-accent] { color: #e5232f !important; }
+.popup-box :is(button, input, select, textarea),
+.popup-box div[style*="border-radius"]:not([style*="50%"]),
+.popup-box :is([class*="rounded"]):not(.rounded-full) { border-radius: 0 !important; }
+/* koyu iç kutular açık gri olur */
+.popup-box [style*="background: rgba(0, 0, 0"], .popup-box [style*="background: rgba(255, 255, 255, 0.0"],
+.popup-box [style*="background: rgba(197, 197, 197"], .popup-box [style*="background: rgba(229, 35, 47, 0.0"],
+.popup-box :is(.bg-black, [class*="bg-white\\/"], [class*="bg-gray-9"], [class*="bg-gray-8"], [class*="bg-dark-"]) {
+  background: #f5f5f6 !important;
+}
+.popup-box :is(button, input, select, textarea):not([data-primary]) {
+  background: #ffffff !important; border: 1px solid rgba(17,17,20,0.2) !important;
+}
+.popup-box input::placeholder { color: rgba(40,40,48,0.45) !important; }
+/* asıl eylem düğmesi kırmızı */
+.popup-box [data-primary] { background: #e5232f !important; border: 1px solid #e5232f !important; border-radius: 0 !important; }
+.popup-box [data-primary], .popup-box [data-primary] * { color: #ffffff !important; }
+.popup-box [data-dim] { color: rgba(40,40,48,0.62) !important; }
+
+/* ── Beyaz sayfa (Risk Hesaplama): koyu paneller, eksenler ve yazılar açık zemine göre ── */
+.light-page :is([class*="bg-[#0f172a]"], [style*="background: rgba(10, 10, 10"], [style*="background: rgba(0, 0, 0"], [style*="background-color: rgba(10, 10, 10"]) {
+  background: #ffffff !important; box-shadow: 0 4px 18px rgba(17,17,20,0.07) !important;
+  backdrop-filter: none !important; -webkit-backdrop-filter: none !important;
+}
+.light-page :is([class*="border-white"], [class*="border-[rgba("], [style*="border: 1px solid rgba(2"], [style*="border: 1px solid rgba(1"]):not(.app-bar, .app-bar *) {
+  border-color: rgba(17,17,20,0.12) !important;
+}
+.light-page :is(.text-white, .text-gray-100, .text-gray-200, .text-gray-300) { color: #16161a !important; }
+.light-page :is(.text-gray-400, .text-gray-500) { color: rgba(40,40,48,0.62) !important; }
+.light-page [class*="bg-white/5"], .light-page [class*="bg-white/10"] { background: #f4f4f5 !important; }
+.light-page :is([style*="color: rgba(2"], [style*="color: rgba(1"]):not(.app-bar, .app-bar *) { color: #16161a !important; }
+/* grafik eksenleri, ızgara ve yazılar */
+.light-page :is(.recharts-cartesian-axis-tick-value, .recharts-cartesian-axis-tick-value tspan, .recharts-label, .recharts-label tspan, .recharts-reference-line-label) {
+  fill: rgba(40,40,48,0.75) !important;
+}
+.light-page :is(.recharts-cartesian-axis-line, .recharts-cartesian-axis-tick-line) { stroke: rgba(17,17,20,0.28) !important; }
+.light-page .recharts-cartesian-grid line { stroke: rgba(17,17,20,0.08) !important; }
+.light-page .recharts-legend-item-text { color: #16161a !important; }
+.light-page svg text:not([fill^="url"]) { fill: rgba(40,40,48,0.8); }
+.light-page :is(.text-orange-100, .text-orange-200, .text-orange-300) { color: #c2410c !important; }
+.light-page :is(.text-green-300) { color: #15803d !important; }
+.light-page :is(.text-blue-300) { color: #1d4ed8 !important; }
+
+/* Risk sayfasi: kutusuz grafikler, basliklar okunur */
+.light-page .risk-chart h3 { font-size: 16px !important; font-weight: 700 !important; margin-bottom: 12px; }

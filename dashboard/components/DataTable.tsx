@@ -143,14 +143,14 @@ export default function DataTable({ refreshTrigger, useExternalAPI = false, from
   }, [page, pageSize, useExternalAPI, from, to])
 
   const baseColumns = [
-    { key: 'ts_local', label: 'Timestamp' },
-    { key: 'temperature', label: 'Temp (°C)', format: (v: number | null) => v?.toFixed(1) || '-' },
-    { key: 'rel_humidity', label: 'Humidity (%)', format: (v: number | null) => v?.toFixed(1) || '-' },
-    { key: 'abs_air_pressure', label: 'Pressure (hPa)', format: (v: number | null) => v?.toFixed(1) || '-' },
-    { key: 'wind_speed', label: 'Wind (m/s)', format: (v: number | null) => v?.toFixed(1) || '-' },
-    { key: 'wind_direction', label: 'Direction', format: (v: number | null) => v ? `${v.toFixed(0)}°` : '-' },
-    { key: 'precip_intensity', label: 'Precipitation', format: (v: number | null) => v?.toFixed(1) || '-' },
-    { key: 'snow_depth_cm', label: 'Snow (cm)', format: (v: number | null) => v?.toFixed(1) || '-' },
+    { key: 'ts_local', label: 'Zaman' },
+    { key: 'temperature', label: 'Sıcaklık (°C)', format: (v: number | null) => v?.toFixed(1) || '-' },
+    { key: 'rel_humidity', label: 'Nem (%)', format: (v: number | null) => v?.toFixed(1) || '-' },
+    { key: 'abs_air_pressure', label: 'Basınç (hPa)', format: (v: number | null) => v?.toFixed(1) || '-' },
+    { key: 'wind_speed', label: 'Rüzgâr (m/s)', format: (v: number | null) => v?.toFixed(1) || '-' },
+    { key: 'wind_direction', label: 'Yön', format: (v: number | null) => v ? `${v.toFixed(0)}°` : '-' },
+    { key: 'precip_intensity', label: 'Yağış', format: (v: number | null) => v?.toFixed(1) || '-' },
+    { key: 'snow_depth_cm', label: 'Kar (cm)', format: (v: number | null) => v?.toFixed(1) || '-' },
   ]
 
   const depthColumns = [
@@ -207,24 +207,24 @@ export default function DataTable({ refreshTrigger, useExternalAPI = false, from
 
   const getTimeSinceUpdate = () => {
     const seconds = Math.floor((Date.now() - lastUpdate.getTime()) / 1000)
-    if (seconds < 60) return `${seconds}s ago`
-    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`
-    return `${Math.floor(seconds / 3600)}h ago`
+    if (seconds < 60) return `${seconds} sn önce`
+    if (seconds < 3600) return `${Math.floor(seconds / 60)} dk önce`
+    return `${Math.floor(seconds / 3600)} sa önce`
   }
 
   return (
     <div className="neu-card p-6">
       <div className="flex items-center justify-between mb-6">
         <div>
-          <h2 className="text-2xl font-bold gradient-text">Historical Data</h2>
+          <h2 className="text-2xl font-bold gradient-text">Geçmiş Veriler</h2>
           <p className="text-sm text-gray-400 mt-1">
-            {totalRecords.toLocaleString()} total records
+            {totalRecords.toLocaleString('tr-TR')} kayıt
             <span className="ml-2 text-primary-400">
-              • Updated {getTimeSinceUpdate()}
+              • Güncellendi: {getTimeSinceUpdate()}
             </span>
             {useExternalAPI && (
               <span className="ml-2 text-purple-400">
-                • Source: Open-Meteo API
+                • Kaynak: Open-Meteo
               </span>
             )}
           </p>
@@ -235,7 +235,7 @@ export default function DataTable({ refreshTrigger, useExternalAPI = false, from
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input
               type="text"
-              placeholder="Search all columns..."
+              placeholder="Tabloda ara…"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="neu-input pl-10 pr-4 !py-2 text-sm w-64"
@@ -246,7 +246,7 @@ export default function DataTable({ refreshTrigger, useExternalAPI = false, from
             onClick={loadData}
             disabled={loading}
             className="neu-button !p-2"
-            title="Refresh table"
+            title="Yenile"
           >
             <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
           </button>
@@ -256,7 +256,7 @@ export default function DataTable({ refreshTrigger, useExternalAPI = false, from
               onClick={() => setShowDepthSensors(!showDepthSensors)}
               className="neu-button !py-2 flex items-center gap-2 text-sm"
             >
-              {showDepthSensors ? '➖ Hide Depth' : '➕ Show Depth'}
+              {showDepthSensors ? 'Derinlikleri gizle' : 'Derinlikleri göster'}
             </button>
           )}
 
@@ -265,7 +265,7 @@ export default function DataTable({ refreshTrigger, useExternalAPI = false, from
             className="neu-button !py-2 flex items-center gap-2 text-sm"
           >
             <Download size={16} />
-            Export CSV
+            CSV indir
           </button>
         </div>
       </div>
@@ -303,7 +303,7 @@ export default function DataTable({ refreshTrigger, useExternalAPI = false, from
           </div>
         ) : filteredData.length === 0 ? (
           <div className="text-center py-12">
-            <p className="text-gray-400 text-lg">No data found</p>
+            <p className="text-gray-400 text-lg">Kayıt bulunamadı</p>
           </div>
         ) : (
           <table className="w-full">
@@ -344,7 +344,7 @@ export default function DataTable({ refreshTrigger, useExternalAPI = false, from
 
       <div className="flex items-center justify-between mt-6">
         <div className="flex items-center gap-2">
-          <span className="text-sm text-gray-400">Rows per page:</span>
+          <span className="text-sm text-gray-400">Sayfa başına satır:</span>
           <select
             value={pageSize}
             onChange={(e) => {
@@ -362,7 +362,7 @@ export default function DataTable({ refreshTrigger, useExternalAPI = false, from
 
         <div className="flex items-center gap-4">
           <span className="text-sm text-gray-400">
-            Page {page} of {totalPages}
+            Sayfa {page} / {totalPages}
           </span>
 
           <div className="flex gap-2">

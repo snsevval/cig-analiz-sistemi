@@ -53,7 +53,7 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
               transform: translate(-50%, -50%);
               width: 40px;
               height: 40px;
-              background: radial-gradient(circle, rgba(6, 182, 212, 0.4) 0%, transparent 70%);
+              background: radial-gradient(circle, rgba(229,35,47, 0.4) 0%, transparent 70%);
               border-radius: 50%;
               animation: pulse 2s infinite;
             "></div>
@@ -66,7 +66,7 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
               transform: translate(-50%, -50%);
               width: 32px;
               height: 32px;
-              background: radial-gradient(circle, rgba(6, 182, 212, 0.6) 0%, transparent 70%);
+              background: radial-gradient(circle, rgba(229,35,47, 0.6) 0%, transparent 70%);
               border-radius: 50%;
               filter: blur(4px);
             "></div>
@@ -79,12 +79,12 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
               transform: translate(-50%, -50%);
               width: 24px;
               height: 24px;
-              background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+              background: linear-gradient(135deg, #e5232f 0%, #e5232f 100%);
               border: 3px solid rgba(255, 255, 255, 0.9);
               border-radius: 50%;
               box-shadow: 
-                0 4px 12px rgba(6, 182, 212, 0.4),
-                0 0 0 2px rgba(6, 182, 212, 0.2),
+                0 4px 12px rgba(229,35,47, 0.4),
+                0 0 0 2px rgba(229,35,47, 0.2),
                 inset 0 -2px 4px rgba(0, 0, 0, 0.2);
               cursor: pointer;
               transition: all 0.3s ease;
@@ -119,8 +119,8 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
             .marker-container:hover > div:nth-child(3) {
               transform: translate(-50%, -50%) scale(1.15);
               box-shadow: 
-                0 6px 20px rgba(6, 182, 212, 0.6),
-                0 0 0 4px rgba(6, 182, 212, 0.3),
+                0 6px 20px rgba(229,35,47, 0.6),
+                0 0 0 4px rgba(229,35,47, 0.3),
                 inset 0 -2px 4px rgba(0, 0, 0, 0.2);
             }
           </style>
@@ -136,7 +136,7 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
               transform: translate(-50%, -50%);
               width: 56px;
               height: 56px;
-              background: radial-gradient(circle, rgba(59, 130, 246, 0.5) 0%, transparent 70%);
+              background: radial-gradient(circle, rgba(229,35,47, 0.5) 0%, transparent 70%);
               border-radius: 50%;
               animation: pulse-selected 1.5s infinite;
             "></div>
@@ -149,7 +149,7 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
               transform: translate(-50%, -50%);
               width: 48px;
               height: 48px;
-              background: radial-gradient(circle, rgba(6, 182, 212, 0.6) 0%, transparent 70%);
+              background: radial-gradient(circle, rgba(229,35,47, 0.6) 0%, transparent 70%);
               border-radius: 50%;
               animation: pulse-selected 1.5s infinite 0.3s;
             "></div>
@@ -162,7 +162,7 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
               transform: translate(-50%, -50%);
               width: 40px;
               height: 40px;
-              background: radial-gradient(circle, rgba(59, 130, 246, 0.8) 0%, rgba(6, 182, 212, 0.4) 50%, transparent 70%);
+              background: radial-gradient(circle, rgba(229,35,47, 0.8) 0%, rgba(229,35,47, 0.4) 50%, transparent 70%);
               border-radius: 50%;
               filter: blur(6px);
               animation: glow 2s infinite;
@@ -176,12 +176,12 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
               transform: translate(-50%, -50%);
               width: 36px;
               height: 36px;
-              background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+              background: linear-gradient(135deg, #e5232f 0%, #e5232f 100%);
               border: 4px solid rgba(255, 255, 255, 0.95);
               border-radius: 50%;
               box-shadow: 
-                0 8px 24px rgba(59, 130, 246, 0.6),
-                0 0 0 3px rgba(59, 130, 246, 0.3),
+                0 8px 24px rgba(229,35,47, 0.6),
+                0 0 0 3px rgba(229,35,47, 0.3),
                 inset 0 -3px 6px rgba(0, 0, 0, 0.2),
                 inset 0 2px 4px rgba(255, 255, 255, 0.3);
               cursor: pointer;
@@ -208,17 +208,17 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
               top: -32px;
               left: 50%;
               transform: translateX(-50%);
-              background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.95) 100%);
+              background: linear-gradient(135deg, rgba(48,48,48, 0.95) 0%, rgba(31,31,31, 0.95) 100%);
               color: white;
               padding: 4px 12px;
               border-radius: 8px;
               font-size: 11px;
               font-weight: 600;
               white-space: nowrap;
-              border: 1px solid rgba(59, 130, 246, 0.3);
+              border: 1px solid rgba(229,35,47, 0.3);
               box-shadow: 
                 0 4px 12px rgba(0, 0, 0, 0.4),
-                0 0 20px rgba(59, 130, 246, 0.2);
+                0 0 20px rgba(229,35,47, 0.2);
               animation: slideDown 0.4s ease-out;
             ">${stationName}</div>
           </div>
@@ -298,21 +298,6 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
           icon: createIcon(selectedStation.id === station.id, station.name)
         })
           .addTo(map)
-          .bindPopup(`
-            <div style="padding: 12px; font-family: system-ui, -apple-system, sans-serif;">
-              <h3 style="font-weight: 700; font-size: 15px; margin-bottom: 8px; color: #1e293b;">${station.name}</h3>
-              <div style="font-size: 12px; color: #64748b; line-height: 1.6;">
-                <div style="display: flex; align-items: center; gap: 6px; margin-bottom: 4px;">
-                  <span style="font-weight: 600;"></span>
-                  <span>${station.lat.toFixed(4)}°N, ${station.lon.toFixed(4)}°E</span>
-                </div>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <span style="font-weight: 600;"></span>
-                  <span>${station.elevation}m elevation</span>
-                </div>
-              </div>
-            </div>
-          `)
 
         marker.on('click', () => {
           onSelectStation(station)
@@ -353,7 +338,7 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
                 transform: translate(-50%, -50%);
                 width: 40px;
                 height: 40px;
-                background: radial-gradient(circle, rgba(6, 182, 212, 0.4) 0%, transparent 70%);
+                background: radial-gradient(circle, rgba(229,35,47, 0.4) 0%, transparent 70%);
                 border-radius: 50%;
                 animation: pulse 2s infinite;
               "></div>
@@ -366,7 +351,7 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
                 transform: translate(-50%, -50%);
                 width: 32px;
                 height: 32px;
-                background: radial-gradient(circle, rgba(6, 182, 212, 0.6) 0%, transparent 70%);
+                background: radial-gradient(circle, rgba(229,35,47, 0.6) 0%, transparent 70%);
                 border-radius: 50%;
                 filter: blur(4px);
               "></div>
@@ -379,12 +364,12 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
                 transform: translate(-50%, -50%);
                 width: 24px;
                 height: 24px;
-                background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+                background: linear-gradient(135deg, #e5232f 0%, #e5232f 100%);
                 border: 3px solid rgba(255, 255, 255, 0.9);
                 border-radius: 50%;
                 box-shadow: 
-                  0 4px 12px rgba(6, 182, 212, 0.4),
-                  0 0 0 2px rgba(6, 182, 212, 0.2),
+                  0 4px 12px rgba(229,35,47, 0.4),
+                  0 0 0 2px rgba(229,35,47, 0.2),
                   inset 0 -2px 4px rgba(0, 0, 0, 0.2);
                 cursor: pointer;
                 transition: all 0.3s ease;
@@ -419,8 +404,8 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
               .marker-container:hover > div:nth-child(3) {
                 transform: translate(-50%, -50%) scale(1.15);
                 box-shadow: 
-                  0 6px 20px rgba(6, 182, 212, 0.6),
-                  0 0 0 4px rgba(6, 182, 212, 0.3),
+                  0 6px 20px rgba(229,35,47, 0.6),
+                  0 0 0 4px rgba(229,35,47, 0.3),
                   inset 0 -2px 4px rgba(0, 0, 0, 0.2);
               }
             </style>
@@ -436,7 +421,7 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
                 transform: translate(-50%, -50%);
                 width: 56px;
                 height: 56px;
-                background: radial-gradient(circle, rgba(59, 130, 246, 0.5) 0%, transparent 70%);
+                background: radial-gradient(circle, rgba(229,35,47, 0.5) 0%, transparent 70%);
                 border-radius: 50%;
                 animation: pulse-selected 1.5s infinite;
               "></div>
@@ -449,7 +434,7 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
                 transform: translate(-50%, -50%);
                 width: 48px;
                 height: 48px;
-                background: radial-gradient(circle, rgba(6, 182, 212, 0.6) 0%, transparent 70%);
+                background: radial-gradient(circle, rgba(229,35,47, 0.6) 0%, transparent 70%);
                 border-radius: 50%;
                 animation: pulse-selected 1.5s infinite 0.3s;
               "></div>
@@ -462,7 +447,7 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
                 transform: translate(-50%, -50%);
                 width: 40px;
                 height: 40px;
-                background: radial-gradient(circle, rgba(59, 130, 246, 0.8) 0%, rgba(6, 182, 212, 0.4) 50%, transparent 70%);
+                background: radial-gradient(circle, rgba(229,35,47, 0.8) 0%, rgba(229,35,47, 0.4) 50%, transparent 70%);
                 border-radius: 50%;
                 filter: blur(6px);
                 animation: glow 2s infinite;
@@ -476,12 +461,12 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
                 transform: translate(-50%, -50%);
                 width: 36px;
                 height: 36px;
-                background: linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%);
+                background: linear-gradient(135deg, #e5232f 0%, #e5232f 100%);
                 border: 4px solid rgba(255, 255, 255, 0.95);
                 border-radius: 50%;
                 box-shadow: 
-                  0 8px 24px rgba(59, 130, 246, 0.6),
-                  0 0 0 3px rgba(59, 130, 246, 0.3),
+                  0 8px 24px rgba(229,35,47, 0.6),
+                  0 0 0 3px rgba(229,35,47, 0.3),
                   inset 0 -3px 6px rgba(0, 0, 0, 0.2),
                   inset 0 2px 4px rgba(255, 255, 255, 0.3);
                 cursor: pointer;
@@ -508,17 +493,17 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
                 top: -32px;
                 left: 50%;
                 transform: translateX(-50%);
-                background: linear-gradient(135deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.95) 100%);
+                background: linear-gradient(135deg, rgba(48,48,48, 0.95) 0%, rgba(31,31,31, 0.95) 100%);
                 color: white;
                 padding: 4px 12px;
                 border-radius: 8px;
                 font-size: 11px;
                 font-weight: 600;
                 white-space: nowrap;
-                border: 1px solid rgba(59, 130, 246, 0.3);
+                border: 1px solid rgba(229,35,47, 0.3);
                 box-shadow: 
                   0 4px 12px rgba(0, 0, 0, 0.4),
-                  0 0 20px rgba(59, 130, 246, 0.2);
+                  0 0 20px rgba(229,35,47, 0.2);
                 animation: slideDown 0.4s ease-out;
               ">${station.name}</div>
             </div>

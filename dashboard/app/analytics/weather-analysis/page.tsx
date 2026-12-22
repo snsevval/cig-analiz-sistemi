@@ -2,10 +2,7 @@
 
 import React, { useEffect, useState } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
-import { motion } from "framer-motion"
-import { Thermometer, Droplets, Wind, Flame, ArrowLeft } from "lucide-react"
-
-import MetricCard from "@/components/MetricCard"
+import { RED, sans, MountainArt, PageHeader, RedThemeStyles } from "@/components/theme/RedTheme"
 import DataTable from "@/components/DataTable"
 import TemperatureChart from "@/components/TemperatureChart"
 import HumidityChart from "@/components/HumidityChart"
@@ -37,7 +34,7 @@ export default function WeatherAnalysisPage() {
   const searchParams = useSearchParams()
 
   // Station Analytics sayfasından gelen parametreler
-  const stationName = searchParams.get("stationName") ?? "Selected Station"
+  const stationName = searchParams.get("stationName") ?? "Seçili İstasyon"
   const from = searchParams.get("from")
   const to = searchParams.get("to")
   const station = searchParams.get("station")
@@ -127,152 +124,103 @@ export default function WeatherAnalysisPage() {
     loadData()
   }, [station, lat, lon, from, to])
 
+  const slope = searchParams.get("slope")
+  const aspect = searchParams.get("aspect")
+  const coords = lat && lon ? `${Number(lat).toFixed(4)}°K · ${Number(lon).toFixed(4)}°D` : ""
+  const shownPeriod = period ? `${period.from.slice(0, 10)} → ${period.to.slice(0, 10)}` : from && to ? `${from} → ${to}` : ""
+  const cards = [
+    { label: "Ortalama Sıcaklık", value: metrics.avg_temp, unit: "°C" },
+    { label: "Ortalama Nem", value: metrics.avg_humidity, unit: "%" },
+    { label: "Ortalama Rüzgâr Hızı", value: metrics.avg_wind, unit: "m/s" },
+    { label: "Maksimum Sıcaklık", value: metrics.max_temp, unit: "°C" },
+  ]
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#020617] text-slate-100 text-[12px] md:text-[13px] lg:text-[14px]">
-      {/* ÜST BAR (Sidebar yok, sade header) */}
-      <header className="px-6 pt-5 pb-4 border-b border-slate-800/70 bg-slate-950/90 backdrop-blur">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.18em] text-slate-500 mb-1">
-              Weather Analysis
-            </p>
-            <h1 className="text-2xl font-semibold text-slate-50 mb-1">
-              {stationName}
-            </h1>
-            <p className="text-xs text-slate-400">
-              Meteorological data
-              {!isLoading && !error && (
-                <>
-                  <span className="ml-2 text-[#4FC3F7]">
-                    • {metrics.total_records.toLocaleString()} total records
-                  </span>
-                  <span className="ml-2 text-[#00E676]">
-                    • {metrics.data_quality}% quality
-                  </span>
-                </>
-              )}
-              {!isLoading && !error && period && (
-                <>
-                  <span className="ml-2 text-slate-500">
-                    • Period: {period.from.slice(0, 10)} – {period.to.slice(0, 10)}
-                  </span>
-                  <span className="ml-2 text-purple-400">
-                    • Source: {useExternalAPI ? "Open-Meteo" : "Station sensors"}
-                  </span>
-                </>
-              )}
-            </p>
-          </div>
-
-          <button
-            onClick={() => router.push("/analytics")}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl text-xs
-                       bg-slate-900/80 border border-slate-700/60
-                       hover:bg-slate-800 hover:border-slate-500 transition"
-          >
-            <ArrowLeft size={14} />
-            Back to Station Map
-          </button>
-        </div>
-      </header>
-
-      {/* İÇERİK */}
-      <main className="flex-1 overflow-y-auto custom-scrollbar px-10 py-10">
+    <div className="red-theme" style={{ minHeight: "100vh", background: RED.bg, color: RED.text, fontFamily: sans, position: "relative", overflowX: "hidden" }}>
+      <RedThemeStyles />
+      <main style={{ position: "relative", zIndex: 1, maxWidth: 1280, margin: "0 auto", padding: "32px 24px 40px" }}>
         {isLoading ? (
-          <div className="flex items-center justify-center h-64">
-            <div className="flex flex-col items-center gap-4">
-              <div className="w-12 h-12 border-4 border-cyan-500/30 border-t-cyan-500 rounded-full animate-spin" />
-              <p className="text-gray-400">Loading weather data...</p>
-            </div>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16, padding: "80px 0" }}>
+            <div style={{ width: 44, height: 44, border: "4px solid rgba(229,35,47,0.25)", borderTopColor: RED.red, borderRadius: "50%", animation: "red-spin 0.8s linear infinite" }} />
+            <p style={{ color: RED.dim, margin: 0 }}>Hava durumu verisi yükleniyor…</p>
           </div>
         ) : error ? (
-          <div className="flex items-center justify-center h-64 text-gray-400">{error}</div>
+          <div style={{ textAlign: "center", padding: "80px 0", color: RED.dim }}>{error}</div>
         ) : (
           <>
-            {/* METRIC CARDS */}
-            <motion.div
-              initial={{ opacity: 0, y: -12 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mb-6"
-            >
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <MetricCard
-                  title="Average Temperature"
-                  value={metrics.avg_temp}
-                  unit="°C"
-                  icon={Thermometer}
-                  gradient="bg-gradient-to-br from-blue-500 to-cyan-500"
-                  delay={0}
-                  sparklineData={sparklineData}
-                />
+            {/* Üst kısım: solda kaynak ve özet değerler, sağda konum ve tarih aralığı */}
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 32, marginBottom: 30 }}>
+            <div>
+            <p style={{ margin: "0 0 10px", fontSize: 12, color: RED.dim }}>
+              Kaynak: <b style={{ color: RED.text, fontWeight: 600 }}>{useExternalAPI ? "Open-Meteo" : "İstasyon sensörleri"}</b>
+              <span style={{ margin: "0 8px", color: RED.faint }}>·</span>
+              {metrics.total_records.toLocaleString("tr-TR")} kayıt
+              <span style={{ margin: "0 8px", color: RED.faint }}>·</span>
+              %{metrics.data_quality} veri bütünlüğü
+            </p>
 
-                <MetricCard
-                  title="Average Humidity"
-                  value={metrics.avg_humidity}
-                  unit="%"
-                  icon={Droplets}
-                  gradient="bg-gradient-to-br from-blue-600 to-purple-600"
-                  delay={0.1}
-                  sparklineData={sparklineData}
-                />
+            <div style={{ display: "flex", flexWrap: "wrap", gap: "14px 44px", margin: "6px 0 0" }}>
+              {cards.map(c => (
+                <div key={c.label}>
+                  <p style={{ margin: 0, fontSize: 12, color: RED.dim }}>{c.label}</p>
+                  <p style={{ margin: "2px 0 0", fontSize: 26, fontWeight: 700, color: RED.text, lineHeight: 1.2 }}>
+                    {Number(c.value).toFixed(1)} <span style={{ fontSize: 14, fontWeight: 400, color: RED.dim }}>{c.unit}</span>
+                  </p>
+                </div>
+              ))}
+            </div>
+            </div>
 
-                <MetricCard
-                  title="Average Wind Speed"
-                  value={metrics.avg_wind}
-                  unit="m/s"
-                  icon={Wind}
-                  gradient="bg-gradient-to-br from-green-500 to-teal-500"
-                  delay={0.2}
-                  sparklineData={sparklineData}
-                />
+            <div style={{ textAlign: "right", flexShrink: 0 }}>
+              {stationName && <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: RED.text }}>{stationName}</p>}
+              {coords && <p style={{ margin: "4px 0 0", fontSize: 14, fontWeight: 600, color: RED.text }}>{coords.replace(" · ", ", ")}</p>}
+              {shownPeriod && <p style={{ margin: "2px 0 0", fontSize: 14, color: RED.dim }}>{shownPeriod}</p>}
+              <MountainArt width={300} style={{ marginLeft: "auto", marginTop: 6, opacity: 0.85 }} />
+            </div>
+            </div>
 
-                <MetricCard
-                  title="Max Temperature"
-                  value={metrics.max_temp}
-                  unit="°C"
-                  icon={Flame}
-                  gradient="bg-gradient-to-br from-orange-500 to-red-500"
-                  delay={0.3}
-                  sparklineData={sparklineData}
-                />
-              </div>
-            </motion.div>
-
-            {/* TEMPERATURE + WIND DIRECTION */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+            <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 0.85fr)", gap: 40, marginBottom: 36 }}>
               <TemperatureChart useExternalAPI={useExternalAPI} from={period?.from} to={period?.to} />
               <WindRoseChart useExternalAPI={useExternalAPI} from={period?.from} to={period?.to} />
             </div>
 
-            {/* HUMIDITY / PRESSURE / PRECIPITATION */}
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: 40, marginBottom: 36 }}>
               <HumidityChart useExternalAPI={useExternalAPI} from={period?.from} to={period?.to} />
               <PressureChart useExternalAPI={useExternalAPI} from={period?.from} to={period?.to} />
-
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.2 }}
-                className="neu-card p-3 h-28"
-              >
-                <h3 className="text-xl font-bold mb-4">Precipitation</h3>
-                <div className="h-48 flex items-center justify-center text-gray-400">
-                  <p>Chart coming soon...</p>
-                </div>
-              </motion.div>
             </div>
 
-            {/* HISTORICAL DATA TABLE */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-            >
-              <DataTable useExternalAPI={useExternalAPI} from={period?.from} to={period?.to} />
-            </motion.div>
+            <DataTable useExternalAPI={useExternalAPI} from={period?.from} to={period?.to} />
           </>
         )}
       </main>
+
+      <style>{`
+        /* kartlar kutusuz; yalnız ipucu balonları kart görünümünde */
+        .red-theme .neu-card { background: #ffffff !important; border: 1px solid ${RED.border} !important;
+          border-radius: 10px !important; box-shadow: 0 6px 20px rgba(17,17,20,0.10) !important; }
+        .red-theme .neu-card.p-6 { background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important; }
+        .red-theme .neu-card h2, .red-theme .neu-card h3 { font-size: 16px !important; font-weight: 600 !important; color: ${RED.text} !important; }
+        .red-theme .neu-card .mb-6, .red-theme .neu-card .mb-4 { margin-bottom: 10px !important; }
+        .red-theme .neu-card .h-80 { height: 15rem !important; }
+        .red-theme .neu-card .h-64 { height: 12rem !important; }
+        .red-theme .neu-card .text-sm { font-size: 12.5px !important; }
+        .red-theme .gradient-text { background: none !important; -webkit-text-fill-color: ${RED.text} !important; }
+        .red-theme .neu-button, .red-theme .neu-input { background: #ffffff !important; border: 1px solid ${RED.borderStrong} !important;
+          color: ${RED.text} !important; box-shadow: none !important; }
+        .red-theme .bg-primary-500\\/20, .red-theme .bg-purple-500\\/20 { background: ${RED.redSoft} !important; border-color: ${RED.red} !important; }
+        .red-theme .text-primary-400, .red-theme .text-purple-400 { color: #c8101c !important; }
+        .red-theme .text-gray-300, .red-theme .text-gray-200 { color: ${RED.text} !important; }
+        .red-theme .text-gray-400 { color: ${RED.dim} !important; }
+        .red-theme .border-dark-200 { border-color: ${RED.border} !important; }
+        .red-theme .hover\\:bg-dark-200:hover { background: rgba(229,35,47,0.05) !important; }
+        .red-theme .skeleton { background: rgba(17,17,20,0.06) !important; }
+        /* grafik eksenleri açık zemine göre */
+        .red-theme .recharts-cartesian-axis-tick-value, .red-theme .recharts-cartesian-axis-tick-value tspan { fill: ${RED.dim} !important; }
+        .red-theme .recharts-label, .red-theme .recharts-label tspan { fill: ${RED.dim} !important; }
+        .red-theme .recharts-cartesian-axis-line, .red-theme .recharts-cartesian-axis-tick-line { stroke: rgba(17,17,20,0.25) !important; }
+        .red-theme .recharts-cartesian-grid line { stroke: rgba(17,17,20,0.08) !important; }
+        .red-theme .recharts-legend-item-text { color: ${RED.text} !important; }
+      `}</style>
     </div>
   )
 }

@@ -43,7 +43,7 @@ export function EmailModal({ onClose }: EmailModalProps) {
   }
 
   return (
-    <div className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div className="app-popup fixed inset-0 z-[9999] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       {/* Backdrop */}
       <div className="absolute inset-0" onClick={onClose} />
 
@@ -82,7 +82,7 @@ export function EmailModal({ onClose }: EmailModalProps) {
             <label className="text-[11px] text-gray-400">Attachments</label>
 
             <CheckboxItem
-              icon={<FileText className="w-4 h-4 text-[#00E5FF]" />}
+              icon={<FileText className="w-4 h-4 text-[#e5232f]" />}
               label="Report file"
               description="LLM-generated analysis (TXT/PDF)"
               checked={selectedFiles.report}
@@ -90,7 +90,7 @@ export function EmailModal({ onClose }: EmailModalProps) {
             />
 
             <CheckboxItem
-              icon={<FileCode className="w-4 h-4 text-[#00E5FF]" />}
+              icon={<FileCode className="w-4 h-4 text-[#e5232f]" />}
               label="SMET file"
               description="Meteorological forcing time series"
               checked={selectedFiles.smet}
@@ -98,7 +98,7 @@ export function EmailModal({ onClose }: EmailModalProps) {
             />
 
             <CheckboxItem
-              icon={<FileText className="w-4 h-4 text-[#00E5FF]" />}
+              icon={<FileText className="w-4 h-4 text-[#e5232f]" />}
               label="PRO output file"
               description="Snowpack simulation profile"
               checked={selectedFiles.pro}
@@ -106,7 +106,7 @@ export function EmailModal({ onClose }: EmailModalProps) {
             />
 
             <CheckboxItem
-              icon={<BarChart3 className="w-4 h-4 text-[#00E5FF]" />}
+              icon={<BarChart3 className="w-4 h-4 text-[#e5232f]" />}
               label="Summary CSV"
               description="Tabular summary of key metrics"
               checked={selectedFiles.csv}
@@ -114,7 +114,7 @@ export function EmailModal({ onClose }: EmailModalProps) {
             />
 
             <CheckboxItem
-              icon={<Link2 className="w-4 h-4 text-[#00E5FF]" />}
+              icon={<Link2 className="w-4 h-4 text-[#e5232f]" />}
               label="NiViz share link"
               description="Interactive visualization URL"
               checked={selectedFiles.shareLink}
@@ -140,9 +140,9 @@ export function EmailModal({ onClose }: EmailModalProps) {
             disabled={isSending || isSent}
             className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 
                        rounded-xl text-xs sm:text-sm font-medium text-cyan-50
-                       bg-gradient-to-r from-[#00E5FF] to-[#00BFA5]
-                       shadow-[0_0_18px_rgba(0,229,255,0.38)]
-                       hover:shadow-[0_0_26px_rgba(0,229,255,0.55)]
+                       bg-gradient-to-r from-[#e5232f] to-[#e5232f]
+                       shadow-[0_0_18px_rgba(229,35,47,0.38)]
+                       hover:shadow-[0_0_26px_rgba(229,35,47,0.55)]
                        hover:-translate-y-[1px]
                        active:translate-y-0
                        transition-all disabled:opacity-70 disabled:cursor-not-allowed"
@@ -188,7 +188,7 @@ function CheckboxItem({
   return (
     <label
       className="flex items-start gap-3 px-4 py-3 bg-white/[0.02] hover:bg-white/[0.04]
-                 rounded-2xl border border-white/6 hover:border-[#00E5FF]/35
+                 rounded-2xl border border-white/6 hover:border-[#e5232f]/35
                  cursor-pointer transition-all"
     >
       {/* Custom Checkbox */}
@@ -202,7 +202,7 @@ function CheckboxItem({
         <div
           className={`w-5 h-5 rounded border-[1.5px] transition-all ${
             checked
-              ? 'bg-gradient-to-br from-[#00E5FF] to-[#00BFA5] border-[#00E5FF]'
+              ? 'bg-gradient-to-br from-[#e5232f] to-[#e5232f] border-[#e5232f]'
               : 'bg-white/5 border-white/30'
           }`}
         >
@@ -225,7 +225,7 @@ function CheckboxItem({
       </div>
 
       {/* Icon */}
-      <div className="flex-shrink-0 w-8 h-8 rounded-xl bg-gradient-to-br from-[#00E5FF]/18 to-[#00BFA5]/18 flex items-center justify-center border border-[#00E5FF]/30">
+      <div className="flex-shrink-0 w-8 h-8 rounded-xl bg-gradient-to-br from-[#e5232f]/18 to-[#e5232f]/18 flex items-center justify-center border border-[#e5232f]/30">
         {icon}
       </div>
 

@@ -7,14 +7,14 @@ import { Wind } from 'lucide-react'
 import { fetchTimeSeries } from '@/lib/api'
 
 const DIRECTIONS = [
-  { name: 'N', min: 337.5, max: 22.5, color: '#3b82f6' },
-  { name: 'NE', min: 22.5, max: 67.5, color: '#8b5cf6' },
-  { name: 'E', min: 67.5, max: 112.5, color: '#ec4899' },
-  { name: 'SE', min: 112.5, max: 157.5, color: '#f59e0b' },
-  { name: 'S', min: 157.5, max: 202.5, color: '#ef4444' },
-  { name: 'SW', min: 202.5, max: 247.5, color: '#f97316' },
-  { name: 'W', min: 247.5, max: 292.5, color: '#10b981' },
-  { name: 'NW', min: 292.5, max: 337.5, color: '#06b6d4' },
+  { name: 'N', min: 337.5, max: 22.5, color: '#d9a5a8' },
+  { name: 'NE', min: 22.5, max: 67.5, color: '#6b0a13' },
+  { name: 'E', min: 67.5, max: 112.5, color: '#b3121c' },
+  { name: 'SE', min: 112.5, max: 157.5, color: '#e8590c' },
+  { name: 'S', min: 157.5, max: 202.5, color: '#d9480f' },
+  { name: 'SW', min: 202.5, max: 247.5, color: '#f08c3a' },
+  { name: 'W', min: 247.5, max: 292.5, color: '#f2b880' },
+  { name: 'NW', min: 292.5, max: 337.5, color: '#9b9ba5' },
 ]
 
 interface WindRoseChartProps {
@@ -70,7 +70,7 @@ export default function WindRoseChart({ useExternalAPI = false, from, to }: Wind
         <div className="neu-card p-3 shadow-neu-lg">
           <p className="text-sm text-gray-400">{payload[0].name}</p>
           <p className="text-lg font-bold" style={{ color: payload[0].payload.color }}>
-            {payload[0].value} occurrences
+            {payload[0].value} saat
           </p>
         </div>
       )
@@ -86,18 +86,10 @@ export default function WindRoseChart({ useExternalAPI = false, from, to }: Wind
       className="neu-card p-6"
     >
       <div className="flex items-center gap-3 mb-4">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-green-500 to-teal-500 flex items-center justify-center">
-          <Wind className="text-white" size={20} />
-        </div>
         <div>
-          <h3 className="text-lg font-bold">Wind Direction</h3>
-          <p className="text-xs text-gray-400">Distribution by compass direction</p>
+          <h3 className="text-lg font-bold">Rüzgâr Yönü</h3>
+          <p className="text-xs text-gray-400">Yönlere göre dağılım</p>
         </div>
-        {useExternalAPI && (
-          <span className="text-xs px-2 py-1 rounded bg-purple-500/20 text-purple-400">
-            Open-Meteo
-          </span>
-        )}
       </div>
 
       <div className="h-80">
@@ -105,7 +97,7 @@ export default function WindRoseChart({ useExternalAPI = false, from, to }: Wind
           <div className="skeleton h-full rounded-lg" />
         ) : data.length === 0 ? (
           <div className="h-full flex items-center justify-center">
-            <p className="text-gray-400">No data</p>
+            <p className="text-gray-400">Veri yok</p>
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
@@ -114,11 +106,15 @@ export default function WindRoseChart({ useExternalAPI = false, from, to }: Wind
                 data={data}
                 cx="50%"
                 cy="50%"
-                innerRadius={60}
-                outerRadius={100}
+                innerRadius={46}
+                outerRadius={74}
                 paddingAngle={2}
                 dataKey="value"
-                label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
+                label={({ name, percent, x, y, textAnchor }: any) => (
+                  <text x={x} y={y} textAnchor={textAnchor} dominantBaseline="central" fill="#2a2a30" fontSize={12}>
+                    {`${name}: %${(percent * 100).toFixed(0)}`}
+                  </text>
+                )}
               >
                 {data.map((entry, index) => (
                   <Cell key={`cell-${index}`} fill={entry.color} />

@@ -20,7 +20,7 @@ export function NivizViewer({ simulationId, onClose }: NivizViewerProps) {
   const nivizUrl = `https://run.niviz.org/?file=${encodeURIComponent(proFileUrl)}`
 
   return (
-    <div className={`fixed inset-0 z-[9999] flex items-center justify-center ${isFullscreen ? 'p-0' : 'p-4'}`}>
+    <div className={`app-popup fixed inset-0 z-[9999] flex items-center justify-center ${isFullscreen ? 'p-0' : 'p-4'}`}>
       {/* Backdrop */}
       <div 
         className="absolute inset-0 bg-black/80 backdrop-blur-sm"

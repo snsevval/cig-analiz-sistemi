@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ArrowLeft, MapPin, AlertTriangle } from 'lucide-react'
 import MapLibreScanner from '@/components/MapLibreScanner'
+import { PageHeader, BarDivider, barStyle } from '@/components/theme/RedTheme'
 
 function SnowCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -36,7 +37,7 @@ function SnowCanvas() {
       ctx!.translate(x, y)
       ctx!.rotate(angle)
       ctx!.globalAlpha = opacity
-      ctx!.strokeStyle = 'rgba(200,235,255,1)'
+      ctx!.strokeStyle = 'rgba(235,235,235,1)'
       ctx!.lineWidth = 0.5
       ctx!.lineCap = 'round'
       for (let i = 0; i < 6; i++) {
@@ -114,7 +115,7 @@ export default function RiskScannerPage() {
   if (!hasValidCoords) {
     return (
       <div style={{ minHeight: '100vh', background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <p style={{ fontFamily: mono, fontSize: '0.65rem', letterSpacing: '0.2em', color: 'rgba(120,160,200,0.6)' }}>
+        <p style={{ fontFamily: mono, fontSize: '0.65rem', letterSpacing: '0.2em', color: 'rgba(160,160,160,0.6)' }}>
           KOORDİNAT EKSİK · YÖNLENDİRİLİYOR...
         </p>
       </div>
@@ -127,93 +128,6 @@ export default function RiskScannerPage() {
   return (
     <div style={{ position: 'relative', minHeight: '100vh', background: '#000000', fontFamily: mono }}>
 
-      <SnowCanvas />
-
-      {/* ── HEADER ── */}
-      <div style={{ position: 'absolute', top: 0, left: 0, right: 0, zIndex: 30 }}>
-        <div style={{ maxWidth: '1200px', margin: '0 auto', padding: '1rem 1.5rem' }}>
-          <div style={{
-            background: 'rgba(0,0,0,0.88)',
-            backdropFilter: 'blur(10px)',
-            WebkitBackdropFilter: 'blur(10px)',
-            border: '1px solid rgba(100,180,220,0.1)',
-            borderRadius: '12px',
-            padding: '0 1.25rem',
-            height: '52px',
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-          }}>
-
-            {/* Sol */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <button
-                onClick={() => router.push(`/analytics?lat=${lat}&lon=${lon}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`)}
-                style={{
-                  display: 'flex', alignItems: 'center', gap: '0.4rem',
-                  background: 'none',
-                  border: '1px solid rgba(100,180,220,0.12)',
-                  borderRadius: '6px', padding: '4px 10px', cursor: 'pointer',
-                  color: 'rgba(160,210,235,0.6)',
-                  fontFamily: bebas, fontSize: '0.82rem', letterSpacing: '0.28em',
-                  transition: 'all 0.3s',
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = 'rgba(100,180,220,0.3)'; e.currentTarget.style.color = 'rgba(200,235,255,0.9)' }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = 'rgba(100,180,220,0.12)'; e.currentTarget.style.color = 'rgba(160,210,235,0.6)' }}
-              >
-                <ArrowLeft size={12} />
-                GERİ
-              </button>
-
-              <div style={{ width: '1px', height: '14px', background: 'rgba(100,180,220,0.1)' }} />
-
-              {/* Logo */}
-              <svg width="28" height="20" viewBox="0 0 80 60" fill="none" style={{ opacity: 0.8, filter: 'drop-shadow(0 0 5px rgba(120,200,240,0.35))' }}>
-                <polyline points="52,48 68,18 84,48" stroke="rgba(120,200,240,0.35)" strokeWidth="1.5" strokeLinejoin="round" />
-                <polyline points="4,48 28,8 44,32"   stroke="rgba(160,220,245,0.9)"  strokeWidth="1.8" strokeLinejoin="round" />
-                <polyline points="44,32 58,14 76,48"  stroke="rgba(160,220,245,0.9)"  strokeWidth="1.8" strokeLinejoin="round" />
-                <polyline points="24,14 28,8 32,14"   stroke="rgba(220,240,255,0.95)" strokeWidth="1.5" strokeLinejoin="round" />
-                <polyline points="54,20 58,14 62,20"  stroke="rgba(220,240,255,0.95)" strokeWidth="1.5" strokeLinejoin="round" />
-              </svg>
-
-              <div>
-                <p style={{ fontFamily: bebas, fontSize: '1rem', letterSpacing: '0.28em', color: 'rgba(200,225,245,0.9)', textTransform: 'uppercase' }}>
-                  — Risk Tarayıcı —
-                </p>
-                <p style={{ fontFamily: mono, fontSize: '0.5rem', color: 'rgba(120,160,200,0.45)', letterSpacing: '0.12em', marginTop: '1px' }}>
-                  {lat.toFixed(4)}°K · {lon.toFixed(4)}°D · {from || '—'} → {to || '—'}
-                </p>
-              </div>
-            </div>
-
-            {/* Sağ */}
-            {picked ? (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
-                <MapPin size={12} style={{ color: 'rgba(34,211,238,0.7)' }} />
-                <span style={{ fontFamily: mono, fontSize: '0.5rem', color: 'rgba(120,160,200,0.5)', letterSpacing: '0.12em', textTransform: 'uppercase' }}>
-                  Seçilen:
-                </span>
-                <span style={{ fontFamily: bebas, fontSize: '0.85rem', letterSpacing: '0.1em', color: 'rgba(200,235,255,0.9)' }}>
-                  {picked.index === 0 ? 'Merkez' : `Bölge #${picked.index}`}
-                </span>
-                <div style={{ width: '1px', height: '12px', background: 'rgba(100,180,220,0.12)' }} />
-                <span style={{
-                  fontFamily: mono, fontSize: '0.58rem',
-                  color: isValidSlope ? 'rgba(160,210,235,0.6)' : 'rgba(255,120,100,0.8)',
-                }}>
-                  {slopeValue.toFixed(1)}°
-                </span>
-                <div style={{ width: '1px', height: '12px', background: 'rgba(100,180,220,0.12)' }} />
-                <span style={{ fontFamily: mono, fontSize: '0.58rem', color: 'rgba(160,210,235,0.6)' }}>
-                  {picked.aspect_name}
-                </span>
-              </div>
-            ) : (
-              <p style={{ fontFamily: mono, fontSize: '0.55rem', letterSpacing: '0.18em', color: 'rgba(120,160,200,0.4)', textTransform: 'uppercase' }}>
-                Devam etmek için bir bölge seçin
-              </p>
-            )}
-          </div>
-        </div>
-      </div>
 
       {/* ── HARİTA ── */}
       <MapLibreScanner

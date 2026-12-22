@@ -183,7 +183,7 @@ export default function TerrainAnalysisMap({
       ]
 
       const scanRect = L.rectangle([southWest, northEast], {
-        color: '#3b82f6',
+        color: '#e5232f',
         weight: 2,
         dashArray: '8, 6',
         fill: true,
@@ -192,7 +192,7 @@ export default function TerrainAnalysisMap({
 
       scanRect.bindPopup(`
         <div style="padding: 6px;">
-          <strong style="color: #3b82f6;">🔍 Scan Area (Grid)</strong><br>
+          <strong style="color: #e5232f;">🔍 Scan Area (Grid)</strong><br>
           <span style="font-size: 12px;">~${(RADIUS_KM * 2).toFixed(1)} km × ${(RADIUS_KM * 2).toFixed(1)} km</span><br>
           <span style="font-size: 11px;">Scanned: ${elevationGrid && elevationGrid.length ? elevationGrid.length : 225} points</span><br>
           <span style="font-size: 11px;">Found: ${highestPeaks.length} peaks</span>

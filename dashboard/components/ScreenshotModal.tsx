@@ -51,7 +51,7 @@ export function NivizInlinePanel({ simulationId, screenshotUrl }: NivizInlinePan
   return (
     <div style={{
       marginTop: '1rem', borderRadius: '10px',
-      border: '1px solid rgba(100,180,220,0.1)',
+      border: '1px solid rgba(229,35,47,0.1)',
       background: 'rgba(0,0,0,0.5)', overflow: 'hidden',
       fontFamily: mono,
     }}>
@@ -60,18 +60,18 @@ export function NivizInlinePanel({ simulationId, screenshotUrl }: NivizInlinePan
       <div style={{
         display: 'flex', alignItems: 'center', gap: '0.75rem',
         padding: '0.85rem 1.25rem',
-        borderBottom: '1px solid rgba(100,180,220,0.08)',
+        borderBottom: '1px solid rgba(229,35,47,0.08)',
         background: 'rgba(0,0,0,0.4)',
       }}>
         <div style={{
           width: '34px', height: '34px', borderRadius: '8px', flexShrink: 0,
-          background: 'rgba(0,229,255,0.08)', border: '1px solid rgba(0,229,255,0.2)',
+          background: 'rgba(229,35,47,0.08)', border: '1px solid rgba(229,35,47,0.2)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: '0.8rem', fontWeight: 700, color: 'rgba(0,229,255,0.85)',
+          fontSize: '0.8rem', fontWeight: 700, color: 'rgba(229,35,47,0.85)',
         }}>N</div>
         <div>
-          <p style={{ fontSize: '0.85rem', fontWeight: 700, color: 'rgba(200,225,245,0.85)', letterSpacing: '0.06em' }}>NIViz Önizleme</p>
-          <p style={{ fontSize: '0.7rem', color: 'rgba(120,160,200,0.55)', letterSpacing: '0.04em', marginTop: '2px' }}>Statik kar paketi profil ekran görüntüsü</p>
+          <p style={{ fontSize: '0.85rem', fontWeight: 700, color: 'rgba(228,228,228,0.85)', letterSpacing: '0.06em' }}>NIViz Önizleme</p>
+          <p style={{ fontSize: '0.7rem', color: 'rgba(160,160,160,0.55)', letterSpacing: '0.04em', marginTop: '2px' }}>Statik kar paketi profil ekran görüntüsü</p>
         </div>
       </div>
 
@@ -85,20 +85,20 @@ export function NivizInlinePanel({ simulationId, screenshotUrl }: NivizInlinePan
       </div>
 
       {/* Butonlar */}
-      <div style={{ padding: '0.85rem 1.25rem', borderTop: '1px solid rgba(100,180,220,0.08)', background: 'rgba(0,0,0,0.35)' }}>
+      <div style={{ padding: '0.85rem 1.25rem', borderTop: '1px solid rgba(229,35,47,0.08)', background: 'rgba(0,0,0,0.35)' }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: '0.5rem', marginBottom: '0.75rem' }}>
 
           {/* PRO İndir */}
           <button onClick={handleDownloadPro} style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
             padding: '0.55rem 0.5rem',
-            background: 'rgba(0,229,255,0.06)', border: '1px solid rgba(0,229,255,0.2)',
+            background: 'rgba(229,35,47,0.06)', border: '1px solid rgba(229,35,47,0.2)',
             borderRadius: '7px', cursor: 'pointer',
-            color: 'rgba(0,229,255,0.85)', fontSize: '0.7rem', letterSpacing: '0.08em', textTransform: 'uppercase',
+            color: 'rgba(229,35,47,0.85)', fontSize: '0.7rem', letterSpacing: '0.08em', textTransform: 'uppercase',
             fontFamily: mono, transition: 'all 0.2s',
           }}
-            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(0,229,255,0.12)'; e.currentTarget.style.borderColor = 'rgba(0,229,255,0.35)' }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(0,229,255,0.06)'; e.currentTarget.style.borderColor = 'rgba(0,229,255,0.2)' }}
+            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(229,35,47,0.12)'; e.currentTarget.style.borderColor = 'rgba(229,35,47,0.35)' }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(229,35,47,0.06)'; e.currentTarget.style.borderColor = 'rgba(229,35,47,0.2)' }}
           >
             <Download size={14} /> PRO Dosyası
           </button>
@@ -107,13 +107,13 @@ export function NivizInlinePanel({ simulationId, screenshotUrl }: NivizInlinePan
           <button onClick={handleDownloadScreenshot} style={{
             display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.4rem',
             padding: '0.65rem 0.5rem',
-            background: 'rgba(167,139,250,0.06)', border: '1px solid rgba(167,139,250,0.2)',
+            background: 'rgba(229,35,47,0.06)', border: '1px solid rgba(229,35,47,0.2)',
             borderRadius: '7px', cursor: 'pointer',
-            color: 'rgba(167,139,250,0.85)', fontSize: '0.7rem', letterSpacing: '0.08em', textTransform: 'uppercase',
+            color: 'rgba(229,35,47,0.85)', fontSize: '0.7rem', letterSpacing: '0.08em', textTransform: 'uppercase',
             fontFamily: mono, transition: 'all 0.2s',
           }}
-            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(167,139,250,0.12)'; e.currentTarget.style.borderColor = 'rgba(167,139,250,0.35)' }}
-            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(167,139,250,0.06)'; e.currentTarget.style.borderColor = 'rgba(167,139,250,0.2)' }}
+            onMouseEnter={e => { e.currentTarget.style.background = 'rgba(229,35,47,0.12)'; e.currentTarget.style.borderColor = 'rgba(229,35,47,0.35)' }}
+            onMouseLeave={e => { e.currentTarget.style.background = 'rgba(229,35,47,0.06)'; e.currentTarget.style.borderColor = 'rgba(229,35,47,0.2)' }}
           >
             <Download size={14} /> Ekran Görüntüsü
           </button>
@@ -134,7 +134,7 @@ export function NivizInlinePanel({ simulationId, screenshotUrl }: NivizInlinePan
           </button>
         </div>
 
-        <p style={{ fontSize: '0.7rem', color: 'rgba(120,160,200,0.5)', textAlign: 'center', letterSpacing: '0.04em' }}>
+        <p style={{ fontSize: '0.7rem', color: 'rgba(160,160,160,0.5)', textAlign: 'center', letterSpacing: '0.04em' }}>
           · PRO dosyasını indirip NIViz sitesine yükleyin — etkileşimli analiz için
         </p>
       </div>

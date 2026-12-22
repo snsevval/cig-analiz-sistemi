@@ -1,9 +1,10 @@
 'use client'
 
+import PageLoading from '@/components/PageLoading'
 import { API_URL } from '@/lib/config'
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Pause, RotateCcw, RotateCw, Flame, Loader2, AlertTriangle } from 'lucide-react'
+import { Pause, RotateCcw, RotateCw, Flame, Loader2, AlertTriangle, ChevronLeft, ChevronRight } from 'lucide-react'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
 interface MapLibreScannerProps {
@@ -24,9 +25,25 @@ export default function MapLibreScanner({
   const mapRef = useRef<any>(null)
   const autoRotateRef = useRef<number | null>(null)
   const scanRotateRef = useRef<number | null>(null)
+  const zoneMarkerRef = useRef<any>(null)
 
   const [isLoaded, setIsLoaded] = useState(false)
+  // Açılış: arazi yüklenince kamera yukarıdan 3D görünüme iner; bitene kadar otomatik dönüş beklenir
+  const [introDone, setIntroDone] = useState(false)
   const [isAutoRotating, setIsAutoRotating] = useState(true)
+  // Bölge kartları: kaydırma çubuğu yerine sağ/sol oklar
+  const stripRef = useRef<HTMLDivElement | null>(null)
+  const [stripEdges, setStripEdges] = useState({ left: false, right: false })
+  const updateStripEdges = () => {
+    const el = stripRef.current
+    if (!el) return
+    const left = el.scrollLeft > 4, right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4
+    setStripEdges(prev => (prev.left === left && prev.right === right ? prev : { left, right }))
+  }
+  const scrollStrip = (dir: 1 | -1) => {
+    const el = stripRef.current
+    if (el) el.scrollBy({ left: dir * Math.max(186, el.clientWidth - 186), behavior: 'smooth' })
+  }
   const [isScanning, setIsScanning] = useState(false)
   const [scanProgress, setScanProgress] = useState(0)
   const [showHeatmap, setShowHeatmap] = useState(false)
@@ -98,20 +115,39 @@ export default function MapLibreScanner({
       const map = new maplibregl.Map({
         container: mapContainer.current!,
         style: `https://api.maptiler.com/maps/hybrid/style.json?key=${key}`,
-        center: [lon, lat], zoom: 12, pitch: 75, bearing: 0, maxPitch: 85,
+        // Yukarıdan başlar: yükseklik verisi gelmeden eğik açılırsa kamera dağın içinde kalır
+        center: [lon, lat], zoom: 11, pitch: 0, bearing: 0, maxPitch: 85,
       } as any)
       map.on('load', () => {
         map.addSource('terrainSource', { type: 'raster-dem', url: `https://api.maptiler.com/tiles/terrain-rgb-v2/tiles.json?key=${key}`, tileSize: 256 } as any)
         map.setTerrain({ source: 'terrainSource', exaggeration: 1.6 } as any)
-        try { map.addLayer({ id: 'sky', type: 'sky' as any, paint: { 'sky-type': 'atmosphere', 'sky-atmosphere-sun': [0.0, 0.0], 'sky-atmosphere-sun-intensity': 15 } as any } as any) } catch {}
+        // Gökyüzü: MapLibre 4'te "sky" katmanı yok, setSky kullanılır (ufuk siyah kalmasın)
+        try {
+          ;(map as any).setSky({
+            'sky-color': '#6fa8dc', 'horizon-color': '#dbe8f4', 'fog-color': '#e6eef6',
+            'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.7, 'fog-ground-blend': 0.85,
+          })
+        } catch {}
         map.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showZoom: true, showCompass: true }), 'top-right')
         const el = document.createElement('div')
-        el.style.cssText = `width:20px;height:20px;background:#00E5FF;border:3px solid white;border-radius:50%;box-shadow:0 0 20px rgba(0,229,255,0.8);`
+        el.style.cssText = `width:20px;height:20px;background:#e5232f;border:3px solid white;border-radius:50%;box-shadow:0 0 20px rgba(229,35,47,0.8);`
         new maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(map)
         ensureHeatmapLayers(map)
         setHeatmapVisibility(map, false)
         mapRef.current = map;(window as any).__map = map
-        setIsLoaded(true); fetchHighSlopePoints()
+        fetchHighSlopePoints()
+
+        // Arazi karoları yüklenince (ya da en geç 8 sn sonra) 3D görünüme yumuşakça geç
+        let started = false
+        const intro = () => {
+          if (started) return
+          started = true
+          setIsLoaded(true)
+          map.once('moveend', () => setIntroDone(true))
+          map.easeTo({ zoom: 12, pitch: 70, duration: 1800, essential: true })
+        }
+        map.once('idle', intro)
+        setTimeout(intro, 8000)
       })
     }
     initMap()
@@ -123,7 +159,7 @@ export default function MapLibreScanner({
   }, [lat, lon])
 
   useEffect(() => {
-    if (!isLoaded || !mapRef.current || !isAutoRotating || isScanning) {
+    if (!isLoaded || !introDone || !mapRef.current || !isAutoRotating || isScanning) {
       if (autoRotateRef.current) { cancelAnimationFrame(autoRotateRef.current); autoRotateRef.current = null }
       return
     }
@@ -131,7 +167,7 @@ export default function MapLibreScanner({
     const rotate = (t: number) => { mapRef.current?.rotateTo(((t - start) / 100) % 360, { duration: 0 }); autoRotateRef.current = requestAnimationFrame(rotate) }
     autoRotateRef.current = requestAnimationFrame(rotate)
     return () => { if (autoRotateRef.current) { cancelAnimationFrame(autoRotateRef.current); autoRotateRef.current = null } }
-  }, [isAutoRotating, isLoaded, isScanning])
+  }, [isAutoRotating, isLoaded, introDone, isScanning])
 
   useEffect(() => {
     if (!isLoaded || !mapRef.current || !isScanning) {
@@ -152,6 +188,36 @@ export default function MapLibreScanner({
 
   // Kart değişince uyarıyı sıfırla
   useEffect(() => { setSlopeWarning(false) }, [activeCard])
+
+  // Klavye: ←/→ haritayı döndürür, ↑/↓ eğer (yazı alanındayken çalışmaz)
+  useEffect(() => {
+    if (!isLoaded) return
+    const map = mapRef.current
+    map?.keyboard?.disable()
+    const stopAuto = () => setIsAutoRotating(false)
+    map?.on('mousedown', stopAuto); map?.on('touchstart', stopAuto); map?.on('wheel', stopAuto)
+    const onKey = (e: KeyboardEvent) => {
+      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return
+      const t = e.target as HTMLElement | null
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
+      e.preventDefault()
+      setIsAutoRotating(false)
+      const m = mapRef.current
+      if (!m) return
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        m.easeTo({ bearing: m.getBearing() + (e.key === 'ArrowRight' ? -15 : 15), duration: 250 })
+      } else {
+        // ↑ ufka doğru eğer (daha yatay bakış), ↓ yukarıdan bakışa döner
+        const pitch = Math.max(0, Math.min(85, m.getPitch() + (e.key === 'ArrowUp' ? 10 : -10)))
+        m.easeTo({ pitch, duration: 250 })
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      map?.off('mousedown', stopAuto); map?.off('touchstart', stopAuto); map?.off('wheel', stopAuto)
+    }
+  }, [isLoaded])
 
   const resetView = () => {
     setIsScanning(false); setScanProgress(0)
@@ -256,7 +322,7 @@ const addHighSlopeLayers = async (points: any[]) => {
       'text-anchor': 'center'
     },
     paint: {
-      'text-color': '#1f2937',
+      'text-color': '#303030',
       'text-halo-color': '#ffffff',
       'text-halo-width': 1
     }
@@ -333,10 +399,32 @@ const addHighSlopeLayers = async (points: any[]) => {
     router.push(`/analytics/snowpack-analysis?${params.toString()}`)
   }
 
-  const handleCardClick = (card: any) => {
+  const handleCardClick = async (card: any) => {
     setActiveCard(card); setHoveredZone(card)
-    const bearing = card.index === 0 ? 0 : getOptimalBearing(card.aspect_name, card.aspect_degrees)
-    mapRef.current?.flyTo({ center: [card.lon, card.lat], zoom: 14, pitch: 55, bearing, duration: 1200, essential: true })
+    const map = mapRef.current
+    if (!map) return
+    // Otomatik dönüş her karede kamerayı çevirip uçuşu bozar: karta basınca durur
+    setIsAutoRotating(false)
+    if (autoRotateRef.current) { cancelAnimationFrame(autoRotateRef.current); autoRotateRef.current = null }
+
+    // Seçilen bölge haritada sarı işaretle gösterilir
+    const maplibregl = await import('maplibre-gl')
+    if (!zoneMarkerRef.current) {
+      const el = document.createElement('div')
+      el.className = 'zone-marker'
+      zoneMarkerRef.current = new maplibregl.Marker({ element: el })
+    }
+    zoneMarkerRef.current.getElement().style.display = card.index === 0 ? 'none' : 'block'
+    zoneMarkerRef.current.setLngLat([card.lon, card.lat]).addTo(map)
+
+    // Yamaç "aspect" yönüne bakar; onu görmek için kamera karşısında durup yamaca doğru bakmalı (aspect + 180°).
+    // Alttaki kart şeridi bölgeyi örtmesin diye görüntü biraz yukarı kaydırılır.
+    const bearing = card.index === 0 ? map.getBearing() : (getOptimalBearing(card.aspect_name, card.aspect_degrees) + 180) % 360
+    map.flyTo({
+      center: [card.lon, card.lat], zoom: 14.5, pitch: 60, bearing,
+      padding: { top: 40, bottom: 220, left: 0, right: 0 },
+      duration: 1400, essential: true,
+    })
   }
 
   const handleConfirmActive = async () => {
@@ -376,9 +464,9 @@ const addHighSlopeLayers = async (points: any[]) => {
       <div className="relative w-full h-screen">
         <div ref={mapContainer} className="absolute inset-0" />
 
-        {/* Döndür */}
+        {/* Otomatik 360° döndürme */}
         <div className="absolute top-32 right-6 z-10">
-          <button onClick={() => setIsAutoRotating(v => !v)} disabled={isScanning}
+          <button onClick={() => setIsAutoRotating(v => !v)} disabled={isScanning} aria-label="Otomatik döndürme" title="Otomatik döndürme"
             className={['flex items-center justify-center w-12 h-12 rounded-lg backdrop-blur-xl border transition-all shadow-lg',
               isAutoRotating ? 'bg-primary-500/20 border-primary-500/50 text-primary-400 hover:bg-primary-500/30' : 'bg-white/10 border-white/20 text-gray-400 hover:bg-white/20'].join(' ')}>
             {isAutoRotating ? <Pause size={20} /> : <RotateCw size={20} />}
@@ -400,34 +488,34 @@ const addHighSlopeLayers = async (points: any[]) => {
 
             {/* Seç butonu + uyarı */}
             {activeCard && (
-              <div style={{ position: 'absolute', right: '1.5rem', bottom: '5rem', zIndex: 30, animation: 'fadeUp 0.3s ease-out', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem' }}>
+              <div style={{ position: 'absolute', right: '1.5rem', bottom: '12.5rem', zIndex: 30, animation: 'fadeUp 0.3s ease-out', display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '0.5rem' }}>
 
                 <button onClick={handleConfirmActive} style={{
                   display: 'flex', alignItems: 'center', gap: '0.6rem',
                   padding: '0.9rem 1.75rem',
                   background: isValidSlope
-                    ? (activeCard.index === 0 ? 'rgba(34,211,238,0.15)' : 'rgba(252,211,77,0.15)')
+                    ? (activeCard.index === 0 ? 'rgba(229,35,47,0.15)' : 'rgba(252,211,77,0.15)')
                     : 'rgba(255,100,80,0.15)',
                   backdropFilter: 'blur(12px)',
                   border: `1px solid ${isValidSlope
-                    ? (activeCard.index === 0 ? 'rgba(34,211,238,0.6)' : 'rgba(252,211,77,0.6)')
+                    ? (activeCard.index === 0 ? 'rgba(229,35,47,0.6)' : 'rgba(252,211,77,0.6)')
                     : 'rgba(255,100,80,0.6)'}`,
-                  borderRadius: '10px', cursor: 'pointer',
+                  borderRadius: 0, cursor: 'pointer',
                   color: isValidSlope
-                    ? (activeCard.index === 0 ? 'rgba(34,211,238,1)' : 'rgba(252,211,77,1)')
+                    ? (activeCard.index === 0 ? 'rgba(229,35,47,1)' : 'rgba(252,211,77,1)')
                     : 'rgba(255,120,100,1)',
                   fontFamily: bebas, fontSize: '0.95rem', letterSpacing: '0.22em', textTransform: 'uppercase',
                   transition: 'all 0.25s',
                   boxShadow: isValidSlope
-                    ? (activeCard.index === 0 ? '0 0 24px rgba(34,211,238,0.25), 0 4px 20px rgba(0,0,0,0.6)' : '0 0 24px rgba(252,211,77,0.25), 0 4px 20px rgba(0,0,0,0.6)')
+                    ? (activeCard.index === 0 ? '0 0 24px rgba(229,35,47,0.25), 0 4px 20px rgba(0,0,0,0.6)' : '0 0 24px rgba(252,211,77,0.25), 0 4px 20px rgba(0,0,0,0.6)')
                     : '0 0 24px rgba(255,100,80,0.25), 0 4px 20px rgba(0,0,0,0.6)',
                 }}>
-                  {activeCard.index === 0 ? 'Merkezi Seç' : `Bölge #${activeCard.index} Seç`} →
+                  Devam →
                 </button>
 
                 {/* ── UYARI MESAJI ── */}
                 {slopeWarning && (
-                  <div style={{
+                  <div className="app-popup popup-box" style={{
                     padding: '0.65rem 1rem',
                     background: 'rgba(0,0,0,0.9)',
                     backdropFilter: 'blur(12px)',
@@ -444,8 +532,8 @@ const addHighSlopeLayers = async (points: any[]) => {
                         <p style={{ fontFamily: bebas, fontSize: '0.78rem', color: 'rgba(255,120,100,0.95)', letterSpacing: '0.2em', margin: '0 0 4px 0' }}>
                           BU EĞİMDE ÇIĞ OLUŞMAZ
                         </p>
-                        <p style={{ fontFamily: mono, fontSize: '0.46rem', color: 'rgba(160,200,220,0.55)', letterSpacing: '0.1em', lineHeight: 1.7, margin: 0 }}>
-                          Çığ riski yalnızca <span style={{ color: 'rgba(200,230,245,0.8)' }}>25° – 40°</span> aralığında<br />
+                        <p style={{ fontFamily: mono, fontSize: '0.46rem', color: 'rgba(198,198,198,0.55)', letterSpacing: '0.1em', lineHeight: 1.7, margin: 0 }}>
+                          Çığ riski yalnızca <span style={{ color: 'rgba(231,231,231,0.8)' }}>25° – 40°</span> aralığında<br />
                           değerlendirilebilir.<br />
                           Mevcut eğim: <span style={{ color: 'rgba(255,150,130,0.9)' }}>{activeSlope.toFixed(1)}°</span>
                         </p>
@@ -460,8 +548,19 @@ const addHighSlopeLayers = async (points: any[]) => {
             )}
 
             {/* Kartlar */}
-            <div style={{ width: '78%', marginLeft: '1rem', padding: '0.5rem 0.75rem' }}>
-              <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.4rem' }}>
+            <div style={{ width: '78%', marginLeft: '1rem', padding: '0.5rem 2.75rem', position: 'relative' }}>
+              {stripEdges.left && (
+                <button type="button" aria-label="Önceki bölgeler" onClick={() => scrollStrip(-1)} style={{ ...stripArrow, left: 0 }}>
+                  <ChevronLeft size={26} />
+                </button>
+              )}
+              {stripEdges.right && (
+                <button type="button" aria-label="Sonraki bölgeler" onClick={() => scrollStrip(1)} style={{ ...stripArrow, right: 0 }}>
+                  <ChevronRight size={26} />
+                </button>
+              )}
+              <div ref={el => { stripRef.current = el; if (el) requestAnimationFrame(updateStripEdges) }} className="zone-strip" onScroll={updateStripEdges}
+                style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', padding: '6px 2px', scrollbarWidth: 'none' }}>
 
                 {/* Merkez kart */}
                 {(() => {
@@ -469,28 +568,27 @@ const addHighSlopeLayers = async (points: any[]) => {
                   const active = isActive(card)
                   return (
                     <div key="center" onClick={() => handleCardClick(card)} style={{
-                      flexShrink: 0, width: '155px', borderRadius: '8px', padding: '0.75rem 0.85rem',
-                      background: active ? 'rgba(34,211,238,0.1)' : 'rgba(0,0,0,0.82)',
-                      border: active ? '1px solid rgba(34,211,238,0.45)' : '1px solid rgba(34,211,238,0.12)',
-                      boxShadow: active ? '0 0 16px rgba(34,211,238,0.1)' : 'none',
+                      flexShrink: 0, width: '178px', borderRadius: 0, padding: '0.75rem 0.85rem',
+                      background: active ? 'rgba(229,35,47,0.14)' : 'rgba(0,0,0,0.82)',
+                      border: active ? '1.5px solid rgba(229,35,47,0.9)' : '1px solid rgba(255,255,255,0.10)',
+                      boxShadow: active ? '0 0 20px rgba(229,35,47,0.45)' : 'none',
                       transform: active ? 'translateY(-3px)' : 'none',
                       backdropFilter: 'blur(16px)',
                       transition: 'all 0.25s', cursor: 'pointer',
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.55rem' }}>
-                        <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'linear-gradient(135deg,rgba(34,211,238,0.8),rgba(59,130,246,0.8))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: bebas, fontSize: '0.7rem', color: 'white', fontWeight: 700 }}>M</div>
-                        <span style={{ fontFamily: bebas, fontSize: '0.75rem', letterSpacing: '0.18em', color: 'rgba(34,211,238,0.85)', textTransform: 'uppercase' }}>Merkez</span>
+                        <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.06em', color: active ? 'rgba(255,235,236,0.95)' : 'rgba(229,35,47,0.9)', textTransform: 'uppercase' }}>Merkez</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
                         <span style={lbl}>Eğim</span>
-                        <span style={{ fontFamily: bebas, fontSize: '0.8rem', letterSpacing: '0.06em', color: 'rgba(34,211,238,0.7)' }}>—</span>
+                        <span style={{ fontSize: 13, fontWeight: 700, color: 'rgba(229,35,47,0.8)' }}>—</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.45rem' }}>
                         <span style={lbl}>Yön</span>
                         <span style={val}>Merkez</span>
                       </div>
-                      <div style={{ borderTop: '1px solid rgba(100,180,220,0.07)', paddingTop: '0.35rem' }}>
-                        <span style={{ fontFamily: mono, fontSize: '0.46rem', color: 'rgba(120,160,200,0.35)', letterSpacing: '0.06em' }}>{lat.toFixed(4)}°K, {lon.toFixed(4)}°D</span>
+                      <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '0.35rem' }}>
+                        <span style={{ fontSize: 12, fontWeight: 500, color: 'rgba(232,232,236,0.85)', whiteSpace: 'nowrap' }}>{lat.toFixed(4)}°K, {lon.toFixed(4)}°D</span>
                       </div>
                     </div>
                   )
@@ -502,28 +600,27 @@ const addHighSlopeLayers = async (points: any[]) => {
                   const active = isActive(card)
                   return (
                     <div key={index} onClick={() => handleCardClick(card)} style={{
-                      flexShrink: 0, width: '155px', borderRadius: '8px', padding: '0.75rem 0.85rem',
-                      background: active ? 'rgba(252,211,77,0.09)' : 'rgba(0,0,0,0.82)',
-                      border: active ? '1px solid rgba(252,211,77,0.4)' : '1px solid rgba(252,211,77,0.1)',
-                      boxShadow: active ? '0 0 16px rgba(252,211,77,0.08)' : 'none',
+                      flexShrink: 0, width: '178px', borderRadius: 0, padding: '0.75rem 0.85rem',
+                      background: active ? 'rgba(229,35,47,0.14)' : 'rgba(0,0,0,0.82)',
+                      border: active ? '1.5px solid rgba(229,35,47,0.9)' : '1px solid rgba(255,255,255,0.10)',
+                      boxShadow: active ? '0 0 20px rgba(229,35,47,0.45)' : 'none',
                       transform: active ? 'translateY(-3px)' : 'none',
                       backdropFilter: 'blur(16px)',
                       transition: 'all 0.25s', cursor: 'pointer',
                     }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', marginBottom: '0.55rem' }}>
-                        <div style={{ width: '24px', height: '24px', borderRadius: '50%', background: 'linear-gradient(135deg,rgba(252,211,77,0.9),rgba(251,146,60,0.9))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: bebas, fontSize: '0.7rem', color: '#1f2937', fontWeight: 700 }}>{index + 1}</div>
-                        <span style={{ fontFamily: bebas, fontSize: '0.75rem', letterSpacing: '0.18em', color: 'rgba(252,211,77,0.8)', textTransform: 'uppercase' }}>Bölge #{index + 1}</span>
+                        <span style={{ fontSize: 13, fontWeight: 800, letterSpacing: '0.06em', color: 'rgba(252,211,77,0.9)', textTransform: 'uppercase' }}>Bölge #{index + 1}</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
                         <span style={lbl}>Eğim</span>
-                        <span style={{ fontFamily: bebas, fontSize: '0.8rem', letterSpacing: '0.06em', color: 'rgba(252,211,77,0.9)' }}>{point.slope.toFixed(1)}°</span>
+                        <span style={{ fontSize: 13, fontWeight: 800, color: 'rgba(252,211,77,0.95)' }}>{point.slope.toFixed(1)}°</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.45rem' }}>
                         <span style={lbl}>Yön</span>
                         <span style={val}>{point.aspect_name}</span>
                       </div>
-                      <div style={{ borderTop: '1px solid rgba(100,180,220,0.07)', paddingTop: '0.35rem' }}>
-                        <span style={{ fontFamily: mono, fontSize: '0.46rem', color: 'rgba(120,160,200,0.35)', letterSpacing: '0.06em' }}>{point.lat.toFixed(4)}°K, {point.lon.toFixed(4)}°D</span>
+                      <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '0.35rem' }}>
+                        <span style={{ fontSize: 12, fontWeight: 500, color: 'rgba(232,232,236,0.85)', whiteSpace: 'nowrap' }}>{point.lat.toFixed(4)}°K, {point.lon.toFixed(4)}°D</span>
                       </div>
                     </div>
                   )
@@ -535,18 +632,18 @@ const addHighSlopeLayers = async (points: any[]) => {
 
         {/* ── ONAY MODALI ── */}
         {showConfirmModal && selectedPoint && (
-          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 40 }}>
-            <div style={{ background: 'rgba(0,0,0,0.97)', border: '1px solid rgba(100,180,220,0.13)', borderRadius: '12px', padding: '1.75rem', width: '420px', fontFamily: mono }}>
+          <div className="app-popup" style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 40 }}>
+            <div className="popup-box" style={{ background: 'rgba(0,0,0,0.97)', border: '1px solid rgba(229,35,47,0.13)', borderRadius: '12px', padding: '1.75rem', width: '420px', fontFamily: mono }}>
               <div style={{ textAlign: 'center', marginBottom: '1.25rem' }}>
-                <p style={{ fontFamily: bebas, fontSize: '1.1rem', letterSpacing: '0.18em', color: 'rgba(220,235,255,0.9)', marginBottom: '0.35rem' }}>Analiz Noktasını Onayla</p>
-                <p style={{ fontFamily: mono, fontSize: '0.52rem', color: 'rgba(120,160,200,0.5)', letterSpacing: '0.1em' }}>Bu konum için risk hesaplamasına devam edilecek</p>
+                <p data-title style={{ fontFamily: bebas, fontSize: '1.1rem', letterSpacing: '0.18em', color: 'rgba(241,241,241,0.9)', marginBottom: '0.35rem' }}>Analiz Noktasını Onayla</p>
+                <p style={{ fontFamily: mono, fontSize: '0.52rem', color: 'rgba(160,160,160,0.5)', letterSpacing: '0.1em' }}>Bu konum için risk hesaplamasına devam edilecek</p>
               </div>
-              <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(100,180,220,0.08)', borderRadius: '8px', padding: '0.9rem', marginBottom: '1rem' }}>
+              <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(229,35,47,0.08)', borderRadius: '8px', padding: '0.9rem', marginBottom: '1rem' }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.65rem' }}>
-                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: selectedPoint.index === 0 ? 'linear-gradient(135deg,rgba(34,211,238,0.8),rgba(59,130,246,0.8))' : 'linear-gradient(135deg,rgba(252,211,77,0.9),rgba(251,146,60,0.9))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: bebas, fontSize: '0.7rem', color: selectedPoint.index === 0 ? 'white' : '#1f2937', fontWeight: 700 }}>
+                  <div style={{ width: '28px', height: '28px', borderRadius: '50%', background: selectedPoint.index === 0 ? 'linear-gradient(135deg,rgba(229,35,47,0.8),rgba(229,35,47,0.8))' : 'linear-gradient(135deg,rgba(252,211,77,0.9),rgba(251,146,60,0.9))', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: bebas, fontSize: '0.7rem', color: selectedPoint.index === 0 ? 'white' : '#303030', fontWeight: 700 }}>
                     {selectedPoint.index === 0 ? 'M' : selectedPoint.index}
                   </div>
-                  <span style={{ fontFamily: bebas, fontSize: '0.88rem', letterSpacing: '0.15em', color: selectedPoint.index === 0 ? 'rgba(34,211,238,0.85)' : 'rgba(252,211,77,0.85)', textTransform: 'uppercase' }}>
+                  <span style={{ fontFamily: bebas, fontSize: '0.88rem', letterSpacing: '0.15em', color: selectedPoint.index === 0 ? 'rgba(229,35,47,0.85)' : 'rgba(252,211,77,0.85)', textTransform: 'uppercase' }}>
                     {selectedPoint.index === 0 ? 'Merkez Nokta' : `Bölge #${selectedPoint.index}`}
                   </span>
                 </div>
@@ -556,10 +653,10 @@ const addHighSlopeLayers = async (points: any[]) => {
                   </div>
                 ))}
               </div>
-              <p style={{ textAlign: 'center', fontFamily: mono, fontSize: '0.52rem', color: 'rgba(120,160,200,0.45)', letterSpacing: '0.1em', marginBottom: '1rem' }}>Bu nokta için çığ riski analizi yapılsın mı?</p>
+              <p style={{ textAlign: 'center', fontFamily: mono, fontSize: '0.52rem', color: 'rgba(160,160,160,0.45)', letterSpacing: '0.1em', marginBottom: '1rem' }}>Bu nokta için çığ riski analizi yapılsın mı?</p>
               <div style={{ display: 'flex', gap: '0.6rem' }}>
-                <button onClick={() => { setShowConfirmModal(false); setSelectedPoint(null) }} style={{ flex: 1, padding: '0.6rem', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(100,180,220,0.1)', borderRadius: '7px', cursor: 'pointer', color: 'rgba(160,210,235,0.5)', fontFamily: bebas, fontSize: '0.82rem', letterSpacing: '0.2em', textTransform: 'uppercase' }}>İptal</button>
-                <button onClick={() => { setShowConfirmModal(false); setShowAnalysisOptions(true); if (onPointSelect) onPointSelect(selectedPoint) }} style={{ flex: 1, padding: '0.6rem', background: 'rgba(34,211,238,0.08)', border: '1px solid rgba(34,211,238,0.25)', borderRadius: '7px', cursor: 'pointer', color: 'rgba(34,211,238,0.9)', fontFamily: bebas, fontSize: '0.82rem', letterSpacing: '0.2em', textTransform: 'uppercase' }}>Onayla ve Devam Et →</button>
+                <button onClick={() => { setShowConfirmModal(false); setSelectedPoint(null) }} style={{ flex: 1, padding: '0.6rem', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(229,35,47,0.1)', borderRadius: '7px', cursor: 'pointer', color: 'rgba(206,206,206,0.5)', fontFamily: bebas, fontSize: '0.82rem', letterSpacing: '0.2em', textTransform: 'uppercase' }}>İptal</button>
+                <button data-primary onClick={() => { setShowConfirmModal(false); setShowAnalysisOptions(true); if (onPointSelect) onPointSelect(selectedPoint) }} style={{ flex: 1, padding: '0.6rem', background: 'rgba(229,35,47,0.08)', border: '1px solid rgba(229,35,47,0.25)', borderRadius: '7px', cursor: 'pointer', color: 'rgba(229,35,47,0.9)', fontFamily: bebas, fontSize: '0.82rem', letterSpacing: '0.2em', textTransform: 'uppercase' }}>Onayla</button>
               </div>
             </div>
           </div>
@@ -567,61 +664,52 @@ const addHighSlopeLayers = async (points: any[]) => {
 
         {/* ── ANALİZ TİPİ MODALI ── */}
         {showAnalysisOptions && selectedPoint && (
-          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 30 }}>
-            <div style={{ background: 'rgba(0,0,0,0.97)', border: '1px solid rgba(100,180,220,0.13)', borderRadius: '12px', padding: '1.75rem', width: '420px', fontFamily: mono }}>
-              <p style={{ fontFamily: bebas, fontSize: '1rem', letterSpacing: '0.28em', color: 'rgba(160,210,235,0.7)', textAlign: 'center', marginBottom: '1.25rem', textTransform: 'uppercase' }}>— Analiz Türü Seç —</p>
+          <div className="app-popup" style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.72)', backdropFilter: 'blur(6px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 30 }}>
+            <div className="popup-box" style={{ background: 'rgba(0,0,0,0.97)', border: '1px solid rgba(229,35,47,0.13)', borderRadius: '12px', padding: '1.75rem', width: '420px', fontFamily: mono }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', marginBottom: '1rem' }}>
                 {[
-                  { title: 'Hava Durumu Analizi', desc: 'Meteorolojik veri ve koşullar', onClick: handleWeatherAnalysis, accent: 'rgba(59,130,246,0.25)' },
-                  { title: 'Snowpack Analizi', desc: 'Kar stabilitesi ve risk değerlendirmesi', onClick: handleSnowpackAnalysis, accent: 'rgba(34,211,238,0.25)' },
+                  { title: 'Hava Durumu Analizi', desc: 'Meteorolojik veri ve koşullar', onClick: handleWeatherAnalysis, accent: 'rgba(229,35,47,0.25)' },
+                  { title: 'Snowpack Analizi', desc: 'Kar stabilitesi ve risk değerlendirmesi', onClick: handleSnowpackAnalysis, accent: 'rgba(229,35,47,0.25)' },
                 ].map(({ title, desc, onClick, accent }) => (
-                  <button key={title} onClick={onClick} style={{ width: '100%', padding: '0.9rem 1rem', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(100,180,220,0.08)', borderRadius: '8px', cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', gap: '0.75rem', transition: 'all 0.2s', fontFamily: mono }}
-                    onMouseEnter={e => { e.currentTarget.style.background = accent; e.currentTarget.style.borderColor = 'rgba(100,180,220,0.2)' }}
-                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.02)'; e.currentTarget.style.borderColor = 'rgba(100,180,220,0.08)' }}>
+                  <button key={title} onClick={onClick} style={{ width: '100%', padding: '0.9rem 1rem', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(229,35,47,0.08)', borderRadius: '8px', cursor: 'pointer', textAlign: 'left', display: 'flex', alignItems: 'center', gap: '0.75rem', transition: 'all 0.2s', fontFamily: mono }}
+                    onMouseEnter={e => { e.currentTarget.style.background = accent; e.currentTarget.style.borderColor = 'rgba(229,35,47,0.2)' }}
+                    onMouseLeave={e => { e.currentTarget.style.background = 'rgba(255,255,255,0.02)'; e.currentTarget.style.borderColor = 'rgba(229,35,47,0.08)' }}>
                     <div>
-                      <p style={{ fontFamily: bebas, fontSize: '0.9rem', letterSpacing: '0.12em', color: 'rgba(220,235,255,0.9)', marginBottom: '0.18rem' }}>{title}</p>
-                      <p style={{ fontFamily: mono, fontSize: '0.52rem', color: 'rgba(120,160,200,0.5)', letterSpacing: '0.06em' }}>{desc}</p>
+                      <p style={{ fontWeight: 700, marginBottom: '0.18rem' }}>{title}</p>
+                      <p data-dim>{desc}</p>
                     </div>
                   </button>
                 ))}
               </div>
-              <button onClick={() => setShowAnalysisOptions(false)} style={{ width: '100%', padding: '0.55rem', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(100,180,220,0.08)', borderRadius: '7px', cursor: 'pointer', color: 'rgba(120,160,200,0.45)', fontFamily: bebas, fontSize: '0.82rem', letterSpacing: '0.2em', textTransform: 'uppercase' }}>← Haritaya Dön</button>
+              <button onClick={() => setShowAnalysisOptions(false)} style={{ width: '100%', padding: '0.55rem', background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(229,35,47,0.08)', borderRadius: '7px', cursor: 'pointer', color: 'rgba(160,160,160,0.45)', fontFamily: bebas, fontSize: '0.82rem', letterSpacing: '0.2em', textTransform: 'uppercase' }}>← Haritaya Dön</button>
             </div>
-          </div>
-        )}
-
-        {/* Görünümü Sıfırla */}
-        {isLoaded && (
-          <div className="absolute left-6 bottom-6 z-10">
-            <button onClick={resetView} style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', padding: '5px 12px', background: 'rgba(0,0,0,0.75)', border: '1px solid rgba(100,180,220,0.1)', borderRadius: '6px', cursor: 'pointer', color: 'rgba(160,210,235,0.5)', fontFamily: bebas, fontSize: '0.75rem', letterSpacing: '0.2em', textTransform: 'uppercase' }}>
-              <RotateCcw size={11} /> Görünümü Sıfırla
-            </button>
           </div>
         )}
 
         {/* Arazi yükleniyor */}
         {isLoadingSlopes && (
-          <div style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
-            <div style={{ background: 'rgba(0,0,0,0.96)', border: '1px solid rgba(100,180,220,0.1)', borderRadius: '10px', padding: '1.25rem 1.75rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.6rem' }}>
-              <Loader2 className="text-cyan-400 animate-spin" size={26} />
-              <p style={{ fontFamily: bebas, fontSize: '0.95rem', letterSpacing: '0.25em', color: 'rgba(200,225,245,0.8)', textTransform: 'uppercase' }}>Arazi Analiz Ediliyor</p>
-              <p style={{ fontFamily: mono, fontSize: '0.5rem', letterSpacing: '0.1em', color: 'rgba(120,160,200,0.45)', textAlign: 'center' }}>Optimal eğimler aranıyor...</p>
+          <div className="app-popup" style={{ position: 'absolute', inset: 0, background: 'rgba(0,0,0,0.45)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
+            <div className="popup-box" style={{ padding: '1.4rem 2rem', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.6rem' }}>
+              <div style={{ width: 34, height: 34, borderRadius: '50%', border: '4px solid rgba(229,35,47,0.18)', borderTopColor: '#e5232f', animation: 'page-loading-spin 0.8s linear infinite' }} />
+              <p data-title>Arazi analiz ediliyor</p>
+              <p data-dim>Uygun eğimli bölgeler aranıyor…</p>
+              <style>{`@keyframes page-loading-spin { to { transform: rotate(360deg) } }`}</style>
             </div>
           </div>
         )}
 
         {/* Harita yükleniyor */}
-        {!isLoaded && (
-          <div style={{ position: 'absolute', inset: 0, background: '#000', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 50 }}>
-            <div style={{ textAlign: 'center' }}>
-              <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-cyan-400 mx-auto mb-4" />
-              <p style={{ fontFamily: bebas, fontSize: '0.95rem', letterSpacing: '0.25em', color: 'rgba(120,160,200,0.5)', textTransform: 'uppercase' }}>3D Arazi Yükleniyor...</p>
-            </div>
-          </div>
-        )}
+        {!isLoaded && <PageLoading overlay text="3D arazi yükleniyor…" />}
       </div>
 
       <style jsx global>{`
+        .zone-strip::-webkit-scrollbar { display: none; }
+        .zone-marker { width: 22px; height: 22px; border-radius: 50%; background: #fcd34d; border: 3px solid #ffffff;
+          box-shadow: 0 0 0 0 rgba(252,211,77,0.7); animation: zonePulse 1.6s ease-out infinite; }
+        @keyframes zonePulse {
+          0%   { box-shadow: 0 0 0 0 rgba(252,211,77,0.75); }
+          100% { box-shadow: 0 0 0 22px rgba(252,211,77,0); }
+        }
         @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Share+Tech+Mono&display=swap');
         @keyframes fadeUp {
           from { opacity: 0; transform: translateY(8px); }
@@ -637,11 +725,16 @@ const addHighSlopeLayers = async (points: any[]) => {
 }
 
 const lbl: React.CSSProperties = {
-  fontFamily: "'Share Tech Mono', 'Courier New', monospace",
-  fontSize: '0.5rem', letterSpacing: '0.12em',
-  color: 'rgba(217, 225, 233, 0.48)', textTransform: 'uppercase',
+  fontSize: 11, fontWeight: 600, letterSpacing: '0.04em',
+  color: 'rgba(225, 225, 230, 0.6)', textTransform: 'uppercase',
 }
 const val: React.CSSProperties = {
-  fontFamily: "'Share Tech Mono', 'Courier New', monospace",
-  fontSize: '0.6rem', color: 'rgba(200,225,245,0.75)',
+  fontSize: 13, fontWeight: 600, color: 'rgba(240,240,244,0.92)',
+}
+
+const stripArrow: React.CSSProperties = {
+  position: 'absolute', top: '50%', transform: 'translateY(-50%)', zIndex: 2,
+  width: 36, height: 64, display: 'flex', alignItems: 'center', justifyContent: 'center',
+  background: 'rgba(0,0,0,0.78)', border: '1px solid rgba(229,35,47,0.35)', borderRadius: 0,
+  color: 'rgba(229,35,47,0.95)', cursor: 'pointer', backdropFilter: 'blur(10px)',
 }

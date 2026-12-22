@@ -92,7 +92,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen w-full bg-[radial-gradient(circle_at_top,_#0f172a,_#020617_65%)] flex items-center justify-center px-4">
+    <div className="min-h-screen w-full bg-[radial-gradient(circle_at_top,_#1f1f1f,_#020617_65%)] flex items-center justify-center px-4">
       <div className="w-full max-w-xl flex flex-col items-center gap-8">
         {/* Logo + Title */}
         <div className="flex flex-col items-center gap-4">

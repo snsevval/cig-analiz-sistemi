@@ -46,7 +46,7 @@ export default function TemperatureChart({ useExternalAPI = false, from, to }: T
 
          const formatted = hourlyData.time.map((time: string, index: number) => {
         const date = new Date(time)
-        const month = date.toLocaleDateString('en-US', { month: 'short' })
+        const month = date.toLocaleDateString('tr-TR', { month: 'short' })
         const day = date.getDate().toString().padStart(2, '0')
         const hour = date.getHours().toString().padStart(2, '0')
         return {
@@ -120,12 +120,9 @@ export default function TemperatureChart({ useExternalAPI = false, from, to }: T
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-500 flex items-center justify-center">
-            <Thermometer className="text-white" size={24} />
-          </div>
           <div>
-            <h3 className="text-xl font-bold gradient-text">Temperature</h3>
-            <p className="text-sm text-gray-400">Time series data</p>
+            <h3 className="text-xl font-bold gradient-text">Sıcaklık</h3>
+            <p className="text-sm text-gray-400">Zaman serisi</p>
           </div>
         </div>
 
@@ -138,7 +135,7 @@ export default function TemperatureChart({ useExternalAPI = false, from, to }: T
                 timeRange === '1d' ? 'bg-primary-500/20 text-primary-400' : ''
               }`}
             >
-              1D
+              1G
             </button>
             <button
               onClick={() => setTimeRange('7d')}
@@ -146,7 +143,7 @@ export default function TemperatureChart({ useExternalAPI = false, from, to }: T
                 timeRange === '7d' ? 'bg-primary-500/20 text-primary-400' : ''
               }`}
             >
-              7D
+              7G
             </button>
             <button
               onClick={() => setTimeRange('30d')}
@@ -154,15 +151,9 @@ export default function TemperatureChart({ useExternalAPI = false, from, to }: T
                 timeRange === '30d' ? 'bg-primary-500/20 text-primary-400' : ''
               }`}
             >
-              30D
+              30G
             </button>
           </div>
-        )}
-
-        {useExternalAPI && (
-          <span className="text-xs px-2 py-1 rounded bg-purple-500/20 text-purple-400">
-            Open-Meteo
-          </span>
         )}
       </div>
 
@@ -174,38 +165,38 @@ export default function TemperatureChart({ useExternalAPI = false, from, to }: T
           </div>
         ) : data.length === 0 ? (
           <div className="h-full flex items-center justify-center">
-            <p className="text-gray-400">No data available</p>
+            <p className="text-gray-400">Veri yok</p>
           </div>
         ) : (
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data}>
               <defs>
                 <linearGradient id="temperatureGradient" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
-                  <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
+                  <stop offset="5%" stopColor="#e5232f" stopOpacity={0.3} />
+                  <stop offset="95%" stopColor="#e5232f" stopOpacity={0} />
                 </linearGradient>
               </defs>
-              <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
+              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.07)" />
               <XAxis
                 dataKey="timestamp"
-                stroke="#64748b"
-                tick={{ fill: '#94a3b8', fontSize: 12 }}
+                stroke="rgba(255,255,255,0.25)"
+                tick={{ fill: 'rgba(220,220,228,0.85)', fontSize: 12 }}
               />
               <YAxis
-                stroke="#64748b"
-                tick={{ fill: '#94a3b8', fontSize: 12 }}
+                stroke="rgba(255,255,255,0.25)"
+                tick={{ fill: 'rgba(220,220,228,0.85)', fontSize: 12 }}
                 label={{
-                  value: 'Temperature (°C)',
+                  value: 'Sıcaklık (°C)',
                   angle: -90,
                   position: 'insideLeft',
-                  style: { fill: '#94a3b8' },
+                  style: { fill: 'rgba(220,220,228,0.85)' },
                 }}
               />
               <Tooltip content={<CustomTooltip />} />
               <Area
                 type="monotone"
                 dataKey="value"
-                stroke="#3b82f6"
+                stroke="#e5232f"
                 strokeWidth={2}
                 fillOpacity={1}
                 fill="url(#temperatureGradient)"
