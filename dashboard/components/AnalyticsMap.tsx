@@ -17,6 +17,9 @@ export interface AnalyticsMapProps {
   onSelectStation: (station: Station) => void
 }
 
+// Sağdaki istasyon panelinin kapladığı genişlik (+ boşluk): harita bu alanın altına istasyon koymaz
+const PANEL_SPACE = 380
+
 export default function AnalyticsMap({ stations, selectedStation, onSelectStation }: AnalyticsMapProps) {
   const mapRef = useRef<any>(null)
   const mapInstanceRef = useRef<any>(null)
@@ -34,6 +37,11 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
 
       // Harita oluştur
       const map = L.map(mapRef.current).setView([39.0, 35.0], 6)
+      // Tüm istasyonlar, sağdaki panelin altında kalmayacak şekilde görünsün
+      if (stations.length) {
+        map.fitBounds(L.latLngBounds(stations.map(s => [s.lat, s.lon] as [number, number])),
+          { paddingTopLeft: [60, 60], paddingBottomRight: [PANEL_SPACE, 60], maxZoom: 8 })
+      }
 
       // Topografik tile layer
       L.tileLayer(`https://api.maptiler.com/maps/topo-v2/256/{z}/{x}/{y}.png?key=${process.env.NEXT_PUBLIC_MAPTILER_KEY}`, {
@@ -578,12 +586,11 @@ export default function AnalyticsMap({ stations, selectedStation, onSelectStatio
         })
         
 
-      // Seçili istasyona zoom
+      // Seçili istasyon panelin altında kalıyorsa görünür alana kaydır (yakınlaştırmadan; diğer istasyonlar kaybolmasın)
       if (selectedStation) {
-        map.setView([selectedStation.lat, selectedStation.lon], 8, {
-          animate: true,
-          duration: 1
-        })
+        map.panInside([selectedStation.lat, selectedStation.lon], {
+          paddingTopLeft: [60, 60], paddingBottomRight: [PANEL_SPACE, 60], animate: true,
+        } as any)
       }
     })
   }, [selectedStation])

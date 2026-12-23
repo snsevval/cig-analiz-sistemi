@@ -79,6 +79,8 @@ interface RiskDataPointV3 extends RiskDataPoint {
   core_SM?: number
   risk_score_v3_0_100?: number
   risk_level_v3?: string
+  persistent_weak_warning?: boolean
+  persistent_weak_v4?: number
 }
 
 type RiskAggMode = 'daily_max' | 'daily_p95' | 'daily_avg' | 'hourly'
@@ -1043,6 +1045,13 @@ const hourlyDataWithPro = useMemo(() => {
             )
           })()}
 
+          {data.persistent_weak_warning && (
+            <div className="rounded-lg p-2 mb-3" style={{ background: '#ea580c14', border: '1px solid #ea580c55' }}>
+              <p className="text-[11px] font-semibold" style={{ color: '#c2410c' }}>Kalıcı zayıf katman</p>
+              <p className="text-[10px] text-gray-400 mt-0.5">Yeni kar olmasa da yamaçta insan (kayakçı, yürüyüşçü) çığı tetikleyebilir.</p>
+            </div>
+          )}
+
           {/* 🔵 S - SNOWPACK STRUCTURE */}
           <div className="space-y-2 mb-3">
             <div className="flex items-center justify-between">
@@ -1176,6 +1185,11 @@ const hourlyDataWithPro = useMemo(() => {
     else el.focus()
   }
 
+  // V4: kalıcı zayıf katman uyarısı olan gün sayısı (risk skoruna katılmaz, ayrı gösterilir)
+  const weakDays = new Set(
+    (riskData as any[]).filter(r => r.persistent_weak_warning).map(r => String(r.timestamp).slice(0, 10))
+  ).size
+
   const minDateKey = dailyData[0]?.dateKey ?? ''
   const maxDateKey = dailyData[maxIdx]?.dateKey ?? ''
 
@@ -1202,6 +1216,11 @@ const hourlyDataWithPro = useMemo(() => {
               <span>{slope.toFixed(1)}°</span>
               <span>{aspectName}</span>
             </div>
+            {weakDays > 0 && (
+              <p className="mt-2 text-[13px] font-semibold" style={{ color: '#c2410c' }}>
+                Kalıcı zayıf katman uyarısı: {weakDays} gün — bu günlerde yeni kar olmasa da insan tetiklemesiyle çığ olabilir.
+              </p>
+            )}
           </div>
 
           {actions && <div className="flex items-center gap-2 shrink-0">{actions}</div>}

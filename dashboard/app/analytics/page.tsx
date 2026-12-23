@@ -20,7 +20,7 @@ const STATIONS: Station[] = [
   { id: '2', name: 'Atatürk Üniversitesi', lat: 39.25, lon: 41.24, elevation: 1650 },
   { id: '3', name: 'İzmir - Bozdağ',       lat: 38.63, lon: 28.13, elevation: 1993 },
   { id: '4', name: 'Kocaeli - Kartepe',    lat: 40.43, lon: 29.84, elevation: 1964 },
-  { id: '5', name: 'Bingöl - Dideban',     lat: 39.09, lon: 40.62, elevation: 2614 },
+  { id: '5', name: 'Bitlis - Dideban',     lat: 38.4030, lon: 42.1211, elevation: 1743 },
   { id: '6', name: 'Van - Bahçesaray',     lat: 38.1266, lon: 42.8059, elevation: 1631 },
 ]
 

@@ -415,3 +415,18 @@ body:has(.app-bar) :is(.maplibregl-ctrl-top-left, .maplibregl-ctrl-top-right) { 
 
 /* Risk sayfasi: kutusuz grafikler, basliklar okunur */
 .light-page .risk-chart h3 { font-size: 16px !important; font-weight: 700 !important; margin-bottom: 12px; }
+
+/* İstasyon planlayıcı: tepe işaretleri */
+.peak-pin {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #0f172a; color: #facc15; border: 2px solid #facc15;
+  font: 700 11px/18px system-ui, sans-serif; text-align: center;
+  box-shadow: 0 1px 4px rgba(0,0,0,.45); cursor: pointer;
+}
+.peak-pin:hover { background: #facc15; color: #0f172a; }
+.terrain-pick {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: #22d3ee; color: #0f172a; border: 2px solid #fff;
+  font: 700 11px/18px system-ui, sans-serif; text-align: center;
+  box-shadow: 0 1px 6px rgba(0,0,0,.6);
+}

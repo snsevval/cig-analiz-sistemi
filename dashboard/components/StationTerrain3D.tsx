@@ -4,13 +4,23 @@
 import { useEffect, useRef, useState } from "react"
 import maplibregl from "maplibre-gl"
 import "maplibre-gl/dist/maplibre-gl.css"
-import { RotateCw, RotateCcw } from "lucide-react"
+import { RotateCw, RotateCcw, X } from "lucide-react"
+import { slopeFrom, aspectName } from "@/lib/terrainRgb"
 
 type Props = {
   selectedPoint: [number, number] | null // [lat, lng]
+  scanBounds?: [[number, number], [number, number]] | null // [[güney, batı], [kuzey, doğu]]
 }
 
-export default function StationTerrain3D({ selectedPoint }: Props) {
+type Pick = { id: number; lat: number; lon: number; elev: number; slope: number; aspect: number }
+const MAX_PICKS = 8
+
+export default function StationTerrain3D({ selectedPoint, scanBounds }: Props) {
+  const [picks, setPicks] = useState<Pick[]>([])
+  const pickMarkersRef = useRef<Map<number, maplibregl.Marker>>(new Map())
+  const pickIdRef = useRef(0)
+  const scanRef = useRef(scanBounds)
+  scanRef.current = scanBounds
   const containerRef = useRef<HTMLDivElement | null>(null)
   const mapRef = useRef<maplibregl.Map | null>(null)
 
@@ -62,14 +72,13 @@ export default function StationTerrain3D({ selectedPoint }: Props) {
       map.setTerrain({ source: "terrainSource", exaggeration: 1.6 })
 
       try {
-        map.addLayer({
-          id: "sky",
-          type: "sky",
-          paint: {
-            "sky-type": "atmosphere",
-            "sky-atmosphere-sun": [0.0, 0.0],
-            "sky-atmosphere-sun-intensity": 15,
-          },
+        ;(map as any).setSky?.({
+          "sky-color": "#7fb3e6",
+          "horizon-color": "#dbe9f6",
+          "fog-color": "#dbe9f6",
+          "sky-horizon-blend": 0.6,
+          "horizon-fog-blend": 0.5,
+          "fog-ground-blend": 0.85,
         })
       } catch {}
 
@@ -110,8 +119,48 @@ export default function StationTerrain3D({ selectedPoint }: Props) {
       }
     })
 
+    map.on("load", () => {
+      map.addSource("scan-area", { type: "geojson", data: scanGeo(scanRef.current) })
+      map.addLayer({
+        id: "scan-area-line",
+        type: "line",
+        source: "scan-area",
+        paint: { "line-color": "#ffffff", "line-width": 2, "line-opacity": 0.85, "line-dasharray": [3, 2] },
+      })
+    })
+
+    // Araziye tıklanan noktanın enlem/boylam/yükseklik/eğim bilgisi
+    map.on("click", (e) => {
+      const terrain = (map as any).terrain
+      if (!terrain) return
+      const ex = terrain.exaggeration || 1
+      const elevAt = (lat: number, lon: number) =>
+        terrain.getElevationForLngLatZoom(new maplibregl.LngLat(lon, lat), (map as any).transform.tileZoom) / ex
+      const { lat, lng } = e.lngLat
+      const { slope, aspect } = slopeFrom(elevAt, lat, lng)
+      const id = ++pickIdRef.current
+      const pick: Pick = { id, lat, lon: lng, elev: elevAt(lat, lng), slope, aspect }
+
+      const el = document.createElement("div")
+      el.className = "terrain-pick"
+      el.textContent = String(id)
+      const marker = new maplibregl.Marker({ element: el }).setLngLat([lng, lat]).addTo(map)
+      pickMarkersRef.current.set(id, marker)
+
+      setPicks(prev => {
+        const next = [pick, ...prev]
+        for (const old of next.slice(MAX_PICKS)) {
+          pickMarkersRef.current.get(old.id)?.remove()
+          pickMarkersRef.current.delete(old.id)
+        }
+        return next.slice(0, MAX_PICKS)
+      })
+    })
+
     return () => {
       if (orbitRafRef.current) cancelAnimationFrame(orbitRafRef.current)
+      pickMarkersRef.current.forEach(m => m.remove())
+      pickMarkersRef.current.clear()
       map.remove()
       mapRef.current = null
     }
@@ -141,6 +190,18 @@ export default function StationTerrain3D({ selectedPoint }: Props) {
       features: [{ type: "Feature", geometry: { type: "Point", coordinates: center }, properties: {} }],
     })
   }, [selectedPoint])
+
+  // Tarama alanı çerçevesi
+  useEffect(() => {
+    const src = mapRef.current?.getSource("scan-area") as any
+    src?.setData?.(scanGeo(scanBounds))
+  }, [scanBounds])
+
+  const clearPicks = () => {
+    pickMarkersRef.current.forEach(m => m.remove())
+    pickMarkersRef.current.clear()
+    setPicks([])
+  }
 
   // 3) Orbit loop (only while isOrbiting=true)
   useEffect(() => {
@@ -239,6 +300,50 @@ export default function StationTerrain3D({ selectedPoint }: Props) {
         </button>
       </div>
 
+      {selectedPoint && (
+        <div className="absolute bottom-6 left-4 z-10 w-80 rounded-xl bg-slate-950/85 border border-slate-700 backdrop-blur text-slate-200 shadow-xl">
+          {picks.length === 0 ? (
+            <div className="px-3 py-2 text-[12px] text-slate-300">
+              Araziye tıkla: enlem, boylam, yükseklik ve eğim burada görünür.
+            </div>
+          ) : (
+            <>
+              <div className="flex items-center justify-between px-3 pt-2 pb-1">
+                <span className="text-[12px] font-semibold">Seçilen noktalar</span>
+                <button onClick={clearPicks} className="text-slate-400 hover:text-white" title="Temizle">
+                  <X size={14} />
+                </button>
+              </div>
+              <table className="w-full text-[11px] font-mono">
+                <thead>
+                  <tr className="text-slate-400">
+                    <th className="text-left pl-3 font-normal">#</th>
+                    <th className="text-left font-normal">Enlem</th>
+                    <th className="text-left font-normal">Boylam</th>
+                    <th className="text-right font-normal">Yük.</th>
+                    <th className="text-right pr-3 font-normal">Eğim</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {picks.map(p => (
+                    <tr key={p.id} className="border-t border-slate-800">
+                      <td className="pl-3 py-1 text-cyan-300">{p.id}</td>
+                      <td>{p.lat.toFixed(4)}°</td>
+                      <td>{p.lon.toFixed(4)}°</td>
+                      <td className="text-right">{isFinite(p.elev) ? Math.round(p.elev) : "—"} m</td>
+                      <td className="text-right pr-3">
+                        {isFinite(p.slope) ? `${p.slope.toFixed(0)}°` : "—"}
+                        <span className="text-slate-400"> {aspectName(p.aspect)}</span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
+          )}
+        </div>
+      )}
+
       {!selectedPoint && (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
           <div className="px-4 py-2 rounded-2xl bg-slate-950/80 border border-slate-700 text-[11px] text-slate-300">
@@ -248,4 +353,14 @@ export default function StationTerrain3D({ selectedPoint }: Props) {
       )}
     </div>
   )
+}
+
+function scanGeo(b?: [[number, number], [number, number]] | null) {
+  if (!b) return { type: "FeatureCollection", features: [] }
+  const [[s, w], [n, e]] = b
+  return {
+    type: "Feature",
+    properties: {},
+    geometry: { type: "LineString", coordinates: [[w, s], [e, s], [e, n], [w, n], [w, s]] },
+  }
 }

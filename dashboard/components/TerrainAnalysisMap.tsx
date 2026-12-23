@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
 import 'leaflet/dist/leaflet.css'
 
 interface Peak {
@@ -11,262 +11,182 @@ interface Peak {
   rank: number
 }
 
-// 🔹 3km grid için nokta tipi
-interface GridPoint {
-  lat: number
-  lon: number
-  elevation: number
+interface ScanOverlay {
+  bounds: [[number, number], [number, number]]
+  imageUrl: string
+  minElev: number
+  maxElev: number
 }
 
 interface TerrainAnalysisMapProps {
   selectedPoint: { lat: number; lon: number } | null
   highestPeaks: Peak[]
-  elevationGrid?: GridPoint[]   // 🔹 YENİ
+  scan?: ScanOverlay
   onMapClick?: (lat: number, lon: number) => void
-  showLabels?: boolean
 }
 
-
-export default function TerrainAnalysisMap({ 
-  selectedPoint, 
-  highestPeaks, 
-  elevationGrid = [],
+export default function TerrainAnalysisMap({
+  selectedPoint,
+  highestPeaks,
+  scan,
   onMapClick,
-  showLabels = true 
 }: TerrainAnalysisMapProps) {
-  const mapRef = useRef<any>(null)
+  const mapRef = useRef<HTMLDivElement | null>(null)
   const mapInstanceRef = useRef<any>(null)
-  const markersRef = useRef<any[]>([])
-  const heatLayerRef = useRef<any>(null)
-  const [heatLoaded, setHeatLoaded] = useState(false)
+  const layersRef = useRef<any[]>([])
+  const pointRef = useRef<any>(null)
+  const clickRef = useRef(onMapClick)
+  clickRef.current = onMapClick
+  const [ready, setReady] = React.useState(false)
 
-  // Load leaflet.heat
-  useEffect(() => {
-    const script = document.createElement('script')
-    script.src = 'https://cdn.jsdelivr.net/npm/leaflet.heat@0.2.0/dist/leaflet-heat.js'
-    script.async = true
-    script.onload = () => {
-      console.log('✅ Leaflet.heat loaded')
-      setHeatLoaded(true)
-    }
-    script.onerror = () => {
-      console.error('❌ Failed to load leaflet.heat')
-    }
-    document.head.appendChild(script)
-
-    return () => {
-      try {
-        document.head.removeChild(script)
-      } catch (e) {}
-    }
-  }, [])
-
-  // Map initialization
+  // Harita
   useEffect(() => {
     if (typeof window === 'undefined' || mapInstanceRef.current) return
+    let cancelled = false
 
     import('leaflet').then((L) => {
-      if (!mapRef.current || mapRef.current._leaflet_id) return
+      if (cancelled || !mapRef.current || (mapRef.current as any)._leaflet_id) return
 
-      const map = L.map(mapRef.current).setView([39.0, 35.0], 7)
-
+      const map = L.map(mapRef.current, { zoomSnap: 0.25 }).setView([39.0, 35.0], 6)
       L.tileLayer(`https://api.maptiler.com/maps/topo-v2/256/{z}/{x}/{y}.png?key=${process.env.NEXT_PUBLIC_MAPTILER_KEY}`, {
         attribution: '&copy; MapTiler &copy; OpenStreetMap contributors',
-        maxZoom: 17
+        maxZoom: 17,
       }).addTo(map)
 
-      if (onMapClick) {
-        map.on('click', (e: any) => {
-          onMapClick(e.latlng.lat, e.latlng.lng)
-        })
-      }
+      // Tarama alanının içi dahil haritanın her yerine tıklanabilir
+      map.on('click', (e: any) => clickRef.current?.(e.latlng.lat, e.latlng.lng))
+      map.getContainer().style.cursor = 'crosshair'
+
+      // Kap boyutu değişince (görünüm geçişleri) haritayı yeniden ölç
+      const ro = new ResizeObserver(() => map.invalidateSize())
+      ro.observe(mapRef.current)
+      ;(map as any)._ro = ro
 
       mapInstanceRef.current = map
+      setReady(true)
     })
 
     return () => {
+      cancelled = true
       if (mapInstanceRef.current) {
+        mapInstanceRef.current._ro?.disconnect()
         mapInstanceRef.current.remove()
         mapInstanceRef.current = null
       }
     }
   }, [])
 
-  // Update markers + heatmap
+  // Tarama alanı + tepeler
   useEffect(() => {
-    if (!mapInstanceRef.current || !selectedPoint || !heatLoaded) return
+    const map = mapInstanceRef.current
+    if (!map || !ready) return
 
     import('leaflet').then((L) => {
-      // Eski layer'ları temizle
-      if (heatLayerRef.current) {
-        heatLayerRef.current.remove()
-        heatLayerRef.current = null
-      }
-      markersRef.current.forEach(marker => marker.remove())
-      markersRef.current = []
+      layersRef.current.forEach(l => l.remove())
+      layersRef.current = []
+      if (!scan) return
 
-      const map = mapInstanceRef.current
-
-      // HEATMAP: highestPeaks verilerinden oluştur
-            // HEATMAP: Önce full grid varsa onu kullan, yoksa highestPeaks'e düş
-      if (elevationGrid && elevationGrid.length > 0) {
-        const minElev = Math.min(...elevationGrid.map(p => p.elevation))
-        const maxElev = Math.max(...elevationGrid.map(p => p.elevation))
-
-        const heatData = elevationGrid.map(point => {
-          const normalized = (point.elevation - minElev) / ((maxElev - minElev) || 1)
-          return [point.lat, point.lon, normalized]
-        })
-
-        console.log('🔥 Creating heatmap from FULL GRID with', heatData.length, 'points')
-
-        try {
-          const heatLayer = (L as any).heatLayer(heatData, {
-            radius: 30,
-            blur: 25,
-            maxZoom: 17,
-            max: 1.0,
-            gradient: {
-              0.0: '#020617',  // çok alçak → koyu
-              0.3: '#22d3ee',  // turkuaz
-              0.6: '#facc15',  // sarı
-              0.8: '#fb923c',  // turuncu
-              1.0: '#ef4444',  // kırmızı (yüksek)
-            }
-          }).addTo(map)
-
-          heatLayerRef.current = heatLayer
-          console.log('✅ Heatmap added from elevationGrid!')
-        } catch (error) {
-          console.error('❌ Heatmap error (grid):', error)
-        }
-      } else if (highestPeaks && highestPeaks.length > 0) {
-        const minElev = Math.min(...highestPeaks.map(p => p.elevation))
-        const maxElev = Math.max(...highestPeaks.map(p => p.elevation))
-
-        const heatData = highestPeaks.map(peak => {
-          const normalized = (peak.elevation - minElev) / ((maxElev - minElev) || 1)
-          return [peak.lat, peak.lon, normalized]
-        })
-
-        console.log('🔥 Creating heatmap from HIGHEST PEAKS with', heatData.length, 'points')
-
-        try {
-          const heatLayer = (L as any).heatLayer(heatData, {
-            radius: 35,
-            blur: 28,
-            maxZoom: 17,
-            max: 1.0,
-          }).addTo(map)
-
-          heatLayerRef.current = heatLayer
-          console.log('✅ Heatmap added from peaks!')
-        } catch (error) {
-          console.error('❌ Heatmap error (peaks):', error)
-        }
-      }
-
-
-      // 3km tarama çemberi
-            // 🟦 Tarama alanı: 3km x 3km kare grid'i göster
-      const RADIUS_KM = 10
-      const deltaDeg = RADIUS_KM / 111 // elevationApi ile aynı approx: 111km ≈ 1° 
-
-      // Kare bounds (merkezin etrafında 3km)
-      const southWest: [number, number] = [
-        selectedPoint.lat - deltaDeg,
-        selectedPoint.lon - deltaDeg,
-      ]
-      const northEast: [number, number] = [
-        selectedPoint.lat + deltaDeg,
-        selectedPoint.lon + deltaDeg,
-      ]
-
-      const scanRect = L.rectangle([southWest, northEast], {
-        color: '#e5232f',
-        weight: 2,
-        dashArray: '8, 6',
-        fill: true,
-        fillOpacity: 0.15,
+      const overlay = L.imageOverlay(scan.imageUrl, scan.bounds, {
+        opacity: 0.55,
+        interactive: false,
+        className: 'scan-overlay',
       }).addTo(map)
 
-      scanRect.bindPopup(`
-        <div style="padding: 6px;">
-          <strong style="color: #e5232f;">🔍 Scan Area (Grid)</strong><br>
-          <span style="font-size: 12px;">~${(RADIUS_KM * 2).toFixed(1)} km × ${(RADIUS_KM * 2).toFixed(1)} km</span><br>
-          <span style="font-size: 11px;">Scanned: ${elevationGrid && elevationGrid.length ? elevationGrid.length : 225} points</span><br>
-          <span style="font-size: 11px;">Found: ${highestPeaks.length} peaks</span>
-        </div>
-      `)
+      const outline = L.rectangle(scan.bounds, {
+        color: '#ffffff',
+        weight: 2,
+        opacity: 0.9,
+        fill: false,
+        interactive: false,
+      }).addTo(map)
+      const outlineDark = L.rectangle(scan.bounds, {
+        color: '#0f172a',
+        weight: 1,
+        opacity: 0.7,
+        dashArray: '6 6',
+        fill: false,
+        interactive: false,
+      }).addTo(map)
 
-      markersRef.current.push(scanRect)
+      layersRef.current.push(overlay, outline, outlineDark)
 
+      highestPeaks.forEach((peak) => {
+        const icon = L.divIcon({
+          className: '',
+          html: `<div class="peak-pin">${peak.rank}</div>`,
+          iconSize: [22, 22],
+          iconAnchor: [11, 11],
+        })
+        // Tepe işaretleri tıklamayı engellemesin: bilgi üzerine gelince görünür,
+        // tıklama haritaya geçer ve o nokta seçilir.
+        const m = L.marker([peak.lat, peak.lon], { icon, keyboard: false })
+          .bindTooltip(
+            `<b>Tepe ${peak.rank}</b> · ${peak.elevation} m · eğim ${peak.slope}°<br>` +
+            `<span style="opacity:.7">${peak.lat.toFixed(4)}°, ${peak.lon.toFixed(4)}°</span>`,
+            { direction: 'top', offset: [0, -10] },
+          )
+          .on('click', (e: any) => {
+            L.DomEvent.stop(e)
+            clickRef.current?.(peak.lat, peak.lon)
+          })
+          .addTo(map)
+        layersRef.current.push(m)
+      })
 
+      // Taranan alana yaklaş: kare ekranı dolduracak kadar
+      const b = L.latLngBounds(scan.bounds)
+      const zoomIn = () => {
+        map.invalidateSize()
+        const size = map.getSize()
+        if (size.x < 50 || size.y < 50) return requestAnimationFrame(zoomIn) // henüz boyutlanmadı
+        const firstView = map.getZoom() < 8
+        if (firstView) map.fitBounds(b, { padding: [24, 24], animate: false })
+        else map.flyToBounds(b, { padding: [24, 24], duration: 0.8 })
+      }
+      requestAnimationFrame(zoomIn)
+    })
+  }, [scan, highestPeaks, ready])
 
-      // Kırmızı merkez nokta
-      const mainMarker = L.circleMarker([selectedPoint.lat, selectedPoint.lon], {
-        radius: 12,
+  // Seçilen nokta (veri gelmeden de hemen görünsün)
+  useEffect(() => {
+    const map = mapInstanceRef.current
+    if (!map || !ready) return
+    import('leaflet').then((L) => {
+      pointRef.current?.remove()
+      pointRef.current = null
+      if (!selectedPoint) return
+      pointRef.current = L.circleMarker([selectedPoint.lat, selectedPoint.lon], {
+        radius: 7,
         fillColor: '#ef4444',
         color: '#fff',
-        weight: 3,
-        opacity: 1,
-        fillOpacity: 0.9
+        weight: 2.5,
+        fillOpacity: 1,
+        interactive: false,
       }).addTo(map)
-
-      mainMarker.bindPopup(`
-        <div style="padding: 4px;">
-          <strong style="color: #ef4444;">📍 Selected Point</strong><br>
-          <span style="font-size: 11px;">${selectedPoint.lat.toFixed(4)}°N, ${selectedPoint.lon.toFixed(4)}°E</span>
-        </div>
-      `).openPopup()
-
-      markersRef.current.push(mainMarker)
-
-      // En yüksek zirveler (sarı-turuncu marker'lar)
-      if (highestPeaks && highestPeaks.length > 0) {
-        highestPeaks.forEach((peak) => {
-          let color = '#fbbf24'
-          let radius = 18
-          
-          if (peak.rank === 2) {
-            color = '#fb923c'
-            radius = 16
-          } else if (peak.rank === 3) {
-            color = '#fdba74'
-            radius = 14
-          } else if (peak.rank === 4) {
-            color = '#fcd34d'
-            radius = 13
-          } else if (peak.rank === 5) {
-            color = '#fde68a'
-            radius = 12
-          }
-
-          const peakMarker = L.circleMarker([peak.lat, peak.lon], {
-            radius: radius,
-            fillColor: color,
-            color: '#fff',
-            weight: 3,
-            opacity: 1,
-            fillOpacity: 0.9
-          }).addTo(map)
-
-          peakMarker.bindPopup(`
-            <div style="padding: 6px;">
-              <strong style="color: ${color};">⛰️ Peak #${peak.rank}</strong><br>
-              <span style="font-size: 13px; font-weight: bold; color: #333;">${peak.elevation}m</span><br>
-              <span style="font-size: 11px; color: #666;">Slope: ${peak.slope}°</span><br>
-              <span style="font-size: 10px; color: #999;">${peak.lat.toFixed(4)}°N, ${peak.lon.toFixed(4)}°E</span>
-            </div>
-          `)
-
-          markersRef.current.push(peakMarker)
-        })
-      }
-
-      map.setView([selectedPoint.lat, selectedPoint.lon], 11, { animate: true })
+      const ll = L.latLng(selectedPoint.lat, selectedPoint.lon)
+      // Veri gelince zaten alana yaklaşılıyor; nokta ekran dışındaysa şimdiden oraya kay
+      if (!map.getBounds().contains(ll)) map.panTo(ll, { animate: true })
     })
-    }, [selectedPoint, highestPeaks, elevationGrid, showLabels, heatLoaded])
+  }, [selectedPoint, ready]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <div ref={mapRef} style={{ height: '100%', width: '100%' }} />
+  return (
+    <div style={{ height: '100%', width: '100%', position: 'relative' }}>
+      <div ref={mapRef} style={{ height: '100%', width: '100%' }} />
+      {scan && (
+        <div className="absolute bottom-6 right-3 z-[800] glass-card rounded-lg px-3 py-2 pointer-events-none">
+          <div className="text-[11px] text-gray-300 mb-1">Yükseklik (m)</div>
+          <div
+            style={{
+              width: 150, height: 8, borderRadius: 4,
+              background: 'linear-gradient(90deg,#2563eb,#22c55e 30%,#facc15 55%,#f97316 80%,#dc2626)',
+            }}
+          />
+          <div className="flex justify-between text-[11px] text-gray-300 mt-1 font-mono">
+            <span>{scan.minElev}</span>
+            <span>{scan.maxElev}</span>
+          </div>
+        </div>
+      )}
+    </div>
+  )
 }

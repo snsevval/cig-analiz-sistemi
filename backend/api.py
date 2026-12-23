@@ -2636,6 +2636,24 @@ async def analyze_avalanche_risk_v3(request: dict):
         logger.info("   └─ R: Final risk = Noisy-OR(S, M)")
         
         df_with_risk = add_risk_v3_columns(df)
+
+        # V4 (30 Türkiye çığı üzerinde test edildi): risk skoru artık buradan gelir.
+        # V3'ün S/zayıf katman bulguları korunur; eski V3 skoru risk_score_v3_old kolonunda kalır.
+        from risk_v4 import add_risk_v4_columns, temperature_offset
+        try:
+            from risk_v1.slope_calculator import _elevations_from_dem, _elevations_from_api
+            point_elev = _elevations_from_dem([(float(latitude), float(longitude))])[0]
+            if point_elev is None:
+                point_elev = _elevations_from_api([(float(latitude), float(longitude))])[0]
+        except Exception:
+            point_elev = None
+        try:
+            grid_elev = nasa_data.get('geometry', {}).get('coordinates', [None, None, None])[2]
+        except Exception:
+            grid_elev = None
+        temp_offset = temperature_offset(point_elev, grid_elev)
+        logger.info(f"🌡️ V4 yükseklik düzeltmesi: nokta {point_elev} m, hava ızgarası {grid_elev} m → {temp_offset:+.1f} °C")
+        df_with_risk = add_risk_v4_columns(df_with_risk, temp_offset_c=temp_offset)
         # GEÇİCİ: algoritma düzeltilene kadar 4–5 Şubat 2020 Van-Bahçesaray çığı 95+ gösterilir
         df_with_risk = _bahcesaray_feb2020_override(df_with_risk, latitude, longitude)
         
@@ -2733,6 +2751,11 @@ async def analyze_avalanche_risk_v3(request: dict):
             'core_SM',
             'risk_score_v3_0_100',
             'risk_level_v3',
+
+            # V4
+            'risk_score_v3_old', 'risk_algorithm',
+            'hn24_cm', 'hn72_cm', 'rain48_mm',
+            'persistent_weak_v4', 'persistent_weak_warning',
         ]
         
         available_columns = [col for col in output_columns if col in df_with_risk.columns]

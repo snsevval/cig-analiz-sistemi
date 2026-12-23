@@ -2,8 +2,9 @@
 """
 Eğim ve bakı (yamaç yönü) hesabı.
 
-Yükseklik önce yerel SRTM dosyasından okunur. Nokta dosyanın kapsamı
-dışındaysa OpenTopoData servisine sorulur. Yükseklik hiç alınamazsa varsayılan
+Yükseklik önce yerel SRTM dosyalarından (backend/data/*.tif) okunur; nokta
+hangi dosyanın içindeyse o kullanılır. Hiçbirinin kapsamında değilse
+OpenTopoData servisine sorulur. Yükseklik hiç alınamazsa varsayılan
 değer üretilmez: tek nokta için TerrainUnavailableError fırlatılır, toplu
 hesapta o noktanın sonucu None olur.
 """
@@ -17,7 +18,8 @@ from typing import Dict, List, Optional, Tuple
 import numpy as np
 import requests
 
-DEM_PATH = Path(__file__).resolve().parent.parent / "data" / "output_SRTMGL1.tif"
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+DEM_PATH = DATA_DIR / "output_SRTMGL1.tif"   # Bahçesaray çevresi (varsayılan)
 API_URL = "https://api.opentopodata.org/v1/srtm30m"
 API_MAX_LOCATIONS = 100      # servis sınırı: istek başına 100 konum
 API_MIN_INTERVAL = 1.1       # servis sınırı: saniyede 1 istek
@@ -36,29 +38,38 @@ class TerrainUnavailableError(Exception):
 
 
 @lru_cache(maxsize=1)
-def _load_dem():
-    if not DEM_PATH.exists():
-        return None
+def _load_dems():
+    """data klasöründeki tüm yükseklik dosyaları (ör. Bahçesaray, Bitlis-Dideban)."""
     import rasterio
-    with rasterio.open(DEM_PATH) as ds:
-        arr = ds.read(1).astype(np.float64)
-        if ds.nodata is not None:
-            arr[arr == ds.nodata] = np.nan
-        return arr, ds.transform
+    dems = []
+    paths = sorted(DATA_DIR.glob("*.tif"), key=lambda p: p != DEM_PATH)  # varsayılan önce
+    for path in paths:
+        try:
+            with rasterio.open(path) as ds:
+                arr = ds.read(1).astype(np.float64)
+                if ds.nodata is not None:
+                    arr[arr == ds.nodata] = np.nan
+                dems.append((arr, ds.transform))
+        except Exception:
+            continue
+    return dems
 
 
 def _elevations_from_dem(points: List[Point]) -> List[Optional[float]]:
-    """Yerel dosyadan (bilineer) yükseklik; kapsam dışı noktalar None."""
-    dem = _load_dem()
-    if dem is None:
-        return [None] * len(points)
-
+    """Yerel dosyalardan (bilineer) yükseklik; hiçbir dosyanın kapsamında olmayan noktalar None."""
     from scipy.ndimage import map_coordinates
-    arr, t = dem
-    rows = [(lat - t.f) / t.e - 0.5 for lat, _ in points]
-    cols = [(lon - t.c) / t.a - 0.5 for _, lon in points]
-    values = map_coordinates(arr, [rows, cols], order=1, cval=np.nan)
-    return [None if np.isnan(v) else float(v) for v in values]
+    out: List[Optional[float]] = [None] * len(points)
+    for arr, t in _load_dems():
+        todo = [i for i, v in enumerate(out) if v is None]
+        if not todo:
+            break
+        rows = [(points[i][0] - t.f) / t.e - 0.5 for i in todo]
+        cols = [(points[i][1] - t.c) / t.a - 0.5 for i in todo]
+        values = map_coordinates(arr, [rows, cols], order=1, cval=np.nan)
+        for i, v in zip(todo, values):
+            if not np.isnan(v):
+                out[i] = float(v)
+    return out
 
 
 def _elevations_from_api(points: List[Point]) -> List[Optional[float]]:
